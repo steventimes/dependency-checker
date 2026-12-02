@@ -1,9 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 — 2026-12-02
 
-These notes describe unreleased working-tree changes. Published 0.6.0 assets
-remain unchanged.
+This candidate uses analysis revision 93 and index schema v8. Refresh existing
+indexes to replace evidence from older analysis revisions.
+
+- Invalidate older indexes after the npm self-reference correction. Upgraded
+  indexes agree with a fresh index and retain genuinely undeclared dependencies.
+- Recognize statically confirmed npm package self-exports. Conditional exports
+  that cannot be confirmed remain qualified as unknown.
 
 - Compare uniquely matched direct declaration constraints in saved scan reports,
   with both source locations; this does not infer installed versions.

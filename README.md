@@ -19,8 +19,8 @@ run its package managers.
 [CLI](#cli) · [Coverage](#ecosystem-coverage) · [Architecture](#architecture) ·
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-The latest published release is **0.6.0**. This candidate retains 0.6.0
-package markers and includes unreleased local changes. Download versioned Agent
+The latest published release is **0.6.0**. The 0.7.0 candidate uses
+analysis revision 93 and index schema v8. Download versioned Agent
 Skill bundles
 and their SHA-256 checksums from [GitHub Releases](https://github.com/steventimes/dependency-checker/releases).
 The backend is distributed in the bundle and as GitHub wheel/source assets.
@@ -28,14 +28,15 @@ The PyPI project named `depcheck` belongs to a different project; do not use
 `pip install depcheck` to install this tool.
 
 Published 0.6.0 assets include the changes documented under that release
-heading in the [changelog](CHANGELOG.md#060--2026-11-01). The `Unreleased`
-section describes these candidate changes. Older bundles retain their original
+heading in the [changelog](CHANGELOG.md#060--2026-11-01). The [0.7.0 section](CHANGELOG.md#070--2026-12-02)
+describes the candidate changes. Older bundles retain their original
 backend and evidence contracts:
 
 | Backend | Package version | Analysis revision | Index schema | MCP tools |
 | --- | --- | --- | --- | --- |
 | Previous 0.5.0 release | 0.5.0 | 57 | v4 | 18 |
 | Published 0.6.0 bundle | 0.6.0 | 88 | v8 | 19 |
+| Current 0.7.0 candidate | 0.7.0 | 93 | v8 | 19 |
 
 For the current source, `depcheck runtime` or MCP `backend_info` identifies the
 running backend. Neither operation refreshes the index. Check context freshness
@@ -733,8 +734,8 @@ and origin. npm optional/peer requests, platform restrictions and tree flags
 retain unknown activation. The same assertions survive index queries,
 CycloneDX and offline reevaluation; they do not establish installation or execution.
 
-The current source uses analysis revision 88 and index schema
-`depcheck.index.v8`, with package version 0.6.0. Source and manifest file
+The current source uses analysis revision 93 and index schema
+`depcheck.index.v8`, with package version 0.7.0. Source and manifest file
 digests are stored independently, so setup.py can retain both roles. Rebuild older
 indexes with `depcheck index .`; queries do not migrate them.
 
@@ -965,13 +966,13 @@ The storage module owns SQLite staging, transactions and cleanup. Query helpers
 use its existing connection and do not open databases. The scanner owns client
 selection for optional security and compatibility stages. CLI/MCP root policy,
 pagination and byte budgets remain at their existing entry points. The current
-source uses analysis revision 88 for source qualification, Python task evidence,
+source uses analysis revision 93 for source qualification, Python task evidence,
 plugin-discovery coverage and supported PyPI, npm, crates.io, Go and Maven advisory
 ordering, stricter JSON input, qualified npm lock context and conservative fix
 candidates when version evidence is incomplete. Advisory severity assertions
 retain their source, package and version scope. Index schema v8
 also stores captured Python requirement metadata for incremental refreshes;
-package version is 0.6.0. Refresh older indexes
+package version is 0.7.0. Refresh older indexes
 before using the corrected evidence.
 
 ## Development

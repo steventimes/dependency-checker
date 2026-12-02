@@ -16,13 +16,13 @@ only within the user's requested scope.
 ## Current baseline
 
 The project is an Agent Skill with an MCP server and CLI backend. The selected
-release line is 0.6.0, chosen on 2026-11-01; source and plugin metadata use 0.6.0,
-analysis revision 88 and index schema v8. The prior GitHub release is
-[0.5.0](https://github.com/steventimes/dependency-checker/releases/tag/v0.5.0).
+release candidate is 0.7.0; source and plugin metadata use 0.7.0,
+analysis revision 93 and index schema v8. The prior GitHub release is
+[0.6.0](https://github.com/steventimes/dependency-checker/releases/tag/v0.6.0).
 Release publication and CI status must be verified separately. The PyPI name
 `depcheck` belongs to an unrelated project; distribution here uses GitHub assets.
 Do not change the package name or publish to PyPI without a separately approved
-namespace. See [Unreleased](CHANGELOG.md#unreleased) for future source changes.
+namespace. See [0.7.0](CHANGELOG.md#070--2026-12-02) for candidate changes.
 
 Verify current source independently of historical test counts and CI results.
 Report local checks, remote CI and published artifacts separately.
