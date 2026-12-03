@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 import configparser
 import logging
+from abc import abstractmethod
 
 from packaging.requirements import InvalidRequirement
 
@@ -22,15 +23,20 @@ _SETUP_REQUIREMENT_GROUPS = (
 )
 
 
-class SetupPyParser(BaseDependencyParser):
-    """静态读取 setup() 字面量参数；绝不执行不受信任的项目代码。"""
-
+class _SetupManifestParser(BaseDependencyParser):
     def parse(self) -> dict[str, str | None]:
         return {
             item.name: self._normalize_version(str(item.specifier))
             for item in self.parse_detailed().declarations
             if item.kind == "direct" and item.group != "build"
         }
+
+    @abstractmethod
+    def parse_detailed(self) -> ManifestParseResult: ...
+
+
+class SetupPyParser(_SetupManifestParser):
+    """静态读取 setup() 字面量参数；绝不执行不受信任的项目代码。"""
 
     def parse_detailed(self) -> ManifestParseResult:
         if not self.path.is_file():
@@ -283,14 +289,7 @@ class _InterpolationBudget(configparser.BasicInterpolation):
         return "".join(parts)
 
 
-class SetupCfgParser(BaseDependencyParser):
-    def parse(self) -> dict[str, str | None]:
-        return {
-            item.name: self._normalize_version(str(item.specifier))
-            for item in self.parse_detailed().declarations
-            if item.kind == "direct" and item.group != "build"
-        }
-
+class SetupCfgParser(_SetupManifestParser):
     def parse_detailed(self) -> ManifestParseResult:
         declarations: list[PythonRequirement] = []
         diagnostics: list[Diagnostic] = []

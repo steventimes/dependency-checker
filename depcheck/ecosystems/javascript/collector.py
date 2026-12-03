@@ -44,7 +44,6 @@ from depcheck.filesystem import repository_operation
 from depcheck.filesystem.positions import SourcePositions
 from depcheck.model import (
     Capability,
-    CapabilityState,
     DependencyDeclaration,
     Diagnostic,
     EvidenceBundle,
@@ -196,7 +195,7 @@ class NpmEvidenceCollector:
         except StaticReadError as exc:
             manifest_complete = False
             diagnostics.append(
-                _diagnostic("manifest.invalid", str(exc), exc.source or manifest)
+                Diagnostic.at("manifest.invalid", str(exc), exc.source or manifest)
             )
 
         resolved: tuple[ResolvedDependency, ...] = ()
@@ -225,7 +224,7 @@ class NpmEvidenceCollector:
         if membership is not True:
             resolution_complete = False
             diagnostics.append(
-                _diagnostic(
+                Diagnostic.at(
                     "resolution.workspace-ambiguous",
                     f"{project.project_id}: inherited pnpm lock ownership is unknown; no active graph was selected",
                     workspace_files[0] if workspace_files else pnpm_lock or manifest,
@@ -235,7 +234,7 @@ class NpmEvidenceCollector:
         elif len(managers) > 1:
             resolution_complete = False
             diagnostics.append(
-                _diagnostic(
+                Diagnostic.at(
                     "resolution.package-manager-ambiguous",
                     f"{project.project_id}: lockfiles from multiple package managers "
                     f"({', '.join(sorted(managers))}) do not establish one active dependency graph. "
@@ -255,7 +254,7 @@ class NpmEvidenceCollector:
             except StaticReadError as exc:
                 resolution_complete = False
                 diagnostics.append(
-                    _diagnostic("lock.invalid", str(exc), supported_lock)
+                    Diagnostic.at("lock.invalid", str(exc), supported_lock)
                 )
         elif pnpm_lock is not None:
             try:
@@ -267,12 +266,12 @@ class NpmEvidenceCollector:
                 resolution_complete = not evidence.diagnostics
             except StaticReadError as exc:
                 resolution_complete = False
-                diagnostics.append(_diagnostic("lock.invalid", str(exc), pnpm_lock))
+                diagnostics.append(Diagnostic.at("lock.invalid", str(exc), pnpm_lock))
         elif (project_root / "yarn.lock").is_file():
             resolution_complete = False
             lock = project_root / "yarn.lock"
             diagnostics.append(
-                _diagnostic(
+                Diagnostic.at(
                     "lock.unsupported",
                     f"static resolution for {lock.name} is not implemented",
                     lock,
@@ -301,7 +300,7 @@ class NpmEvidenceCollector:
         ):
             resolution_complete = False
             diagnostics.append(
-                _diagnostic(
+                Diagnostic.at(
                     "resolution.source-incomplete",
                     "Some npm lock entries lack supported source identities; retained versions and origins are inventory assertions",
                     supported_lock or pnpm_lock or manifest,
@@ -336,10 +335,10 @@ class NpmEvidenceCollector:
             for usage in usages
         )
         capabilities = (
-            _status("manifest", manifest_complete),
-            _status("resolution", resolution_complete),
-            _status("usage", usage_complete),
-            _status("mapping", usage_complete),
+            Capability.from_evidence("manifest", manifest_complete),
+            Capability.from_evidence("resolution", resolution_complete),
+            Capability.from_evidence("usage", usage_complete),
+            Capability.from_evidence("mapping", usage_complete),
         )
         return EvidenceBundle(
             project=project,
@@ -391,7 +390,7 @@ class NpmEvidenceCollector:
             if path.suffix.lower() in _UNPARSED_SOURCE_SUFFIXES:
                 complete = False
                 diagnostics.append(
-                    _diagnostic(
+                    Diagnostic.at(
                         "usage.unsupported-source",
                         f"Static imports in {path.suffix} components are not supported",
                         path,
@@ -403,7 +402,7 @@ class NpmEvidenceCollector:
                 text = read_text(path)
             except StaticReadError as exc:
                 complete = False
-                diagnostics.append(_diagnostic("source.invalid", str(exc), path))
+                diagnostics.append(Diagnostic.at("source.invalid", str(exc), path))
                 continue
             lexical_issues: list[tuple[int, int, str]] = []
             dynamic_sources: list[tuple[int, int]] = []
@@ -442,7 +441,7 @@ class NpmEvidenceCollector:
             for issue in frontend_issues:
                 complete = False
                 diagnostics.append(
-                    _diagnostic(
+                    Diagnostic.at(
                         issue.code,
                         f"{project.project_id}: {issue.reason}",
                         issue.source,
@@ -497,7 +496,7 @@ class NpmEvidenceCollector:
                             )
                         )
                         diagnostics.append(
-                            _diagnostic(
+                            Diagnostic.at(
                                 "usage.unsupported-frontend-reference",
                                 f"{project.project_id}: CSS/src reference {load.reference!r} has no verified local or declared npm owner",
                                 source,
@@ -522,7 +521,7 @@ class NpmEvidenceCollector:
                         )
                     )
                     diagnostics.append(
-                        _diagnostic(
+                        Diagnostic.at(
                             "usage.unsupported-browser-reference",
                             f"{project.project_id}: browser/import-map or external URL resolution is not collected for {load.reference!r}",
                             source,
@@ -588,7 +587,7 @@ class NpmEvidenceCollector:
                 if scope == "unknown":
                     complete = False
                     diagnostics.append(
-                        _diagnostic(
+                        Diagnostic.at(
                             "usage.unsupported-css-scope",
                             f"{project.project_id}: CSS import {load.reference!r} has a known npm owner but no verified build configuration; dependency scope is unknown",
                             SourceLocation(path, load.line, load.column),
@@ -611,7 +610,7 @@ class NpmEvidenceCollector:
             if dynamic_count:
                 complete = False
                 diagnostics.append(
-                    _diagnostic(
+                    Diagnostic.at(
                         "usage.dynamic",
                         f"{project.project_id}: {dynamic_count} non-literal module loads could not be mapped",
                         SourceLocation(path, *dynamic_sources[0]),
@@ -621,7 +620,7 @@ class NpmEvidenceCollector:
             if ambiguous_count:
                 complete = False
                 diagnostics.append(
-                    _diagnostic(
+                    Diagnostic.at(
                         "usage.ambiguous",
                         f"{project.project_id}: {ambiguous_count} ambiguous JavaScript lexical constructs "
                         f"prevented exact module mapping: {lexical_issues[0][2]}",
@@ -668,22 +667,3 @@ def _source_scope(path: Path, root: Path) -> str:
     if stem in {"astro.config", "vite.config", "webpack.config", "rollup.config"}:
         return "build"
     return "runtime"
-
-
-def _diagnostic(
-    code: str,
-    message: str,
-    path: Path | SourceLocation,
-    *,
-    severity: str = "error",
-) -> Diagnostic:
-    source = path if isinstance(path, SourceLocation) else SourceLocation(path)
-    return Diagnostic(code, severity, message, source)
-
-
-def _status(name: str, complete: bool) -> Capability:
-    return Capability(
-        name,
-        CapabilityState.COMPLETE if complete else CapabilityState.INCOMPLETE,
-        None if complete else f"{name} evidence is incomplete",
-    )

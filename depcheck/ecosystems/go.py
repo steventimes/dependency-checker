@@ -3,7 +3,7 @@ from __future__ import annotations
 import base64
 import binascii
 import re
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote
@@ -18,7 +18,6 @@ from depcheck.ecosystems.static import (
 from depcheck.filesystem import DEFAULT_MAX_BYTES, repository_operation
 from depcheck.model import (
     Capability,
-    CapabilityState,
     DependencyDeclaration,
     Diagnostic,
     EvidenceBundle,
@@ -30,8 +29,10 @@ from depcheck.model import (
     VersionConstraint,
 )
 
-_IMPORT_SINGLE = re.compile(r'^\s*import\s+(?:[._A-Za-z][\w]*\s+)?"([^"]+)"')
-_IMPORT_BLOCK_ITEM = re.compile(r'^\s*(?:[._A-Za-z][\w]*\s+)?"([^"]+)"')
+_GO_KEYWORDS = frozenset(
+    "break default func interface select case defer go map struct chan else goto "
+    "package switch const fallthrough if range type continue for import return var".split()
+)
 _CHECKSUM_VERSION = re.compile(
     r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
     r"(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
@@ -97,6 +98,190 @@ class _Exclusion:
     version: str
     line: int
     column: int
+
+
+@dataclass(frozen=True, slots=True)
+class _SourceToken:
+    kind: str
+    value: str
+    line: int
+    column: int
+
+
+def _source_tokens(text: str) -> Iterator[_SourceToken]:
+    """Lex only as far as the package/import parser requests (Go scanner rules)."""
+    index, line, column = 0, 1, 1
+    insert_semi = False
+    while index < len(text):
+        char = text[index]
+        start, row, col = index, line, column
+        if char in " \t\r\n" or (index == 0 and char == "\ufeff"):
+            index += 1
+            if char == "\n":
+                line, column = line + 1, 1
+                if insert_semi:
+                    insert_semi = False
+                    yield _SourceToken(";", ";", row, col)
+            else:
+                column += 1
+            continue
+        if text.startswith(("//", "/*"), index):
+            if text.startswith("//", index):
+                end = text.find("\n", index)
+                end = len(text) if end < 0 else end
+            else:
+                end = text.find("*/", index + 2)
+                if end < 0:
+                    raise StaticReadError(f"unterminated Go comment at line {row}")
+                end += 2
+            comment = text[index:end]
+            index = end
+            if "\n" in comment:
+                line += comment.count("\n")
+                column = len(comment.rsplit("\n", 1)[1]) + 1
+                if insert_semi:
+                    insert_semi = False
+                    yield _SourceToken(";", ";", row, col)
+            else:
+                column += len(comment)
+            continue
+        if char in {'"', "`"}:
+            index += 1
+            value = bytearray()
+            while index < len(text) and text[index] != char:
+                current = text[index]
+                if current == "\x00" or (char == '"' and current == "\n"):
+                    raise StaticReadError(f"invalid Go string at line {row}")
+                if char == '"' and current == "\\":
+                    index += 1
+                    if index >= len(text):
+                        break
+                    escape = text[index]
+                    simple = dict(zip('abfnrtv\\"', '\a\b\f\n\r\t\v\\"'))
+                    if escape in simple:
+                        value.extend(simple[escape].encode())
+                        index += 1
+                        continue
+                    if escape in "01234567":
+                        width, base, digits = 3, 8, text[index : index + 3]
+                    elif escape in "xuU":
+                        width = {"x": 2, "u": 4, "U": 8}[escape]
+                        base = 16
+                        index += 1
+                        digits = text[index : index + width]
+                    else:
+                        raise StaticReadError(f"invalid Go escape at line {row}")
+                    alphabet = "01234567" if base == 8 else "0123456789abcdefABCDEF"
+                    if len(digits) != width or any(d not in alphabet for d in digits):
+                        raise StaticReadError(f"invalid Go escape at line {row}")
+                    number = int(digits, base)
+                    if escape in "uU":
+                        if number > 0x10FFFF or 0xD800 <= number <= 0xDFFF:
+                            raise StaticReadError(
+                                f"invalid Go Unicode escape at line {row}"
+                            )
+                        value.extend(chr(number).encode())
+                    else:
+                        if number > 255:
+                            raise StaticReadError(
+                                f"invalid Go byte escape at line {row}"
+                            )
+                        value.append(number)
+                    index += width
+                else:
+                    if current != "\r" or char != "`":
+                        value.extend(current.encode())
+                    index += 1
+            if index >= len(text):
+                raise StaticReadError(f"unterminated Go string at line {row}")
+            index += 1
+            literal = text[start:index]
+            line += literal.count("\n")
+            column = (
+                len(literal.rsplit("\n", 1)[1]) + 1
+                if "\n" in literal
+                else column + len(literal)
+            )
+            try:
+                decoded = value.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise StaticReadError(f"invalid Go import UTF-8 at line {row}") from exc
+            insert_semi = True
+            yield _SourceToken("string", decoded, row, col)
+            continue
+        if char == "_" or char.isalpha():
+            index += 1
+            while index < len(text) and (
+                text[index] == "_" or text[index].isalpha() or text[index].isdecimal()
+            ):
+                index += 1
+            word = text[start:index]
+            column += len(word)
+            keyword = word in _GO_KEYWORDS
+            insert_semi = not keyword or word in {
+                "break",
+                "continue",
+                "fallthrough",
+                "return",
+            }
+            yield _SourceToken(word if keyword else "identifier", word, row, col)
+            continue
+        index += 1
+        column += 1
+        insert_semi = char == ")"
+        yield _SourceToken(char, char, row, col)
+    if insert_semi:
+        yield _SourceToken(";", ";", line, column)
+    yield _SourceToken("eof", "", line, column)
+
+
+def _source_imports(text: str) -> Iterator[_SourceToken]:
+    """Read the Go SourceFile header, without parsing or executing its body."""
+    tokens = iter(_source_tokens(text))
+    token = next(tokens)
+    if token.kind != "package":
+        raise StaticReadError("Go source has no package clause")
+    token = next(tokens)
+    if token.kind != "identifier" or token.value == "_":
+        raise StaticReadError("invalid Go package name")
+    token = next(tokens)
+    if token.kind != ";":
+        raise StaticReadError("Go package clause lacks a separator")
+    token = next(tokens)
+    while token.kind == "import":
+        token = next(tokens)
+        grouped = token.kind == "("
+        if grouped:
+            token = next(tokens)
+        while not grouped or token.kind != ")":
+            if token.kind == "identifier" or token.kind == ".":
+                token = next(tokens)
+            if (
+                token.kind != "string"
+                or not token.value
+                or any(
+                    c.isspace()
+                    or ord(c) < 32
+                    or c in "!\"#$%&'()*,:;<=>?[\\]^`{|}\u007f\ufffd"
+                    for c in token.value
+                )
+            ):
+                raise StaticReadError(f"invalid Go import path at line {token.line}")
+            yield token
+            token = next(tokens)
+            if not grouped:
+                break
+            if token.kind == ";":
+                token = next(tokens)
+            elif token.kind != ")":
+                raise StaticReadError(
+                    f"Go import lacks a separator at line {token.line}"
+                )
+        if grouped:
+            token = next(tokens)
+        if token.kind != ";":
+            raise StaticReadError(f"Go import lacks a separator at line {token.line}")
+        token = next(tokens)
 
 
 class GoProjectDetector:
@@ -397,11 +582,11 @@ class GoEvidenceCollector:
             usages=usages,
             diagnostics=tuple(diagnostics),
             capabilities=(
-                _status("manifest", manifest_complete),
-                _status("resolution", False),
-                _status("security", False),
-                _status("usage", usage_complete),
-                _status("mapping", mapping_complete),
+                Capability.from_evidence("manifest", manifest_complete),
+                Capability.from_evidence("resolution", False),
+                Capability.from_evidence("security", False),
+                Capability.from_evidence("usage", usage_complete),
+                Capability.from_evidence("mapping", mapping_complete),
             ),
             source_files=source_files,
         )
@@ -502,23 +687,14 @@ class GoEvidenceCollector:
                 usage_complete = False
                 diagnostics.append(_diagnostic("source.invalid", str(exc), path))
                 continue
-            in_block = False
-            for line_number, raw_line in enumerate(text.splitlines(), start=1):
-                line = raw_line.split("//", 1)[0]
-                if re.match(r"^\s*import\s*\(\s*$", line):
-                    in_block = True
-                    continue
-                if in_block and re.match(r"^\s*\)\s*$", line):
-                    in_block = False
-                    continue
-                match = (
-                    _IMPORT_BLOCK_ITEM.match(line)
-                    if in_block
-                    else _IMPORT_SINGLE.match(line)
-                )
-                if match is None:
-                    continue
-                reference = match.group(1)
+            try:
+                imports = tuple(_source_imports(text))
+            except StaticReadError as exc:
+                usage_complete = False
+                diagnostics.append(_diagnostic("source.invalid", str(exc), path))
+                continue
+            for token in imports:
+                reference = token.value
                 if _is_local_or_standard(reference, module_path, nonstandard_modules):
                     continue
                 mapped_name, confidence, reason = self._map_usage(
@@ -533,7 +709,7 @@ class GoEvidenceCollector:
                         project_id=project.project_id,
                         language="go",
                         reference=reference,
-                        source=SourceLocation(path, line_number, 1),
+                        source=SourceLocation(path, token.line, token.column),
                         scope=_source_scope(path, project_root),
                         mapped_package=(
                             _package_ref(mapped_name)
@@ -994,11 +1170,3 @@ def _source_scope(path: Path, root: Path) -> str:
 
 def _diagnostic(code: str, message: str, path: Path) -> Diagnostic:
     return Diagnostic(code, "error", message, SourceLocation(path))
-
-
-def _status(name: str, complete: bool) -> Capability:
-    return Capability(
-        name,
-        CapabilityState.COMPLETE if complete else CapabilityState.INCOMPLETE,
-        None if complete else f"{name} evidence is incomplete",
-    )

@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from depcheck.ecosystems.java.coordinates import (
-    _diagnostic,
     _is_exact_version,
     _valid_maven_coordinate,
 )
@@ -392,7 +391,7 @@ def _parse_gradle(
         artifact, version_separator, version = remainder.partition(":")
         if not separator or not _valid_maven_coordinate(group, artifact):
             diagnostics.append(
-                _diagnostic(
+                Diagnostic.at(
                     "manifest.invalid-dependency",
                     f"Unresolved Gradle coordinate identity: {call.notation[:160]}",
                     call.source,
@@ -439,7 +438,7 @@ def _parse_gradle(
             )
         )
     diagnostics.append(
-        _diagnostic(
+        Diagnostic.at(
             "manifest.gradle-evaluation-uncollected",
             "Only bounded literal configuration calls are inventoried. Evaluated script ownership, settings, plugins, catalogs and custom build logic remain uncollected.",
             manifest,
@@ -479,7 +478,7 @@ def _merge_gradle_lock(
         ):
             if len(diagnostics) < 20:
                 diagnostics.append(
-                    _diagnostic(
+                    Diagnostic.at(
                         "lock.gradle-invalid-entry",
                         "Malformed or unsupported Gradle lock assertion; no version was inferred.",
                         source,

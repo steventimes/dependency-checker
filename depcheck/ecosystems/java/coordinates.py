@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
 from urllib.parse import quote
 
-from depcheck.model import Diagnostic, PackageRef, SourceLocation
+from depcheck.model import PackageRef
 
 _PROPERTY = re.compile(r"\$\{([^}]+)\}")
 
@@ -27,17 +26,6 @@ def _is_exact_version(version: str) -> bool:
         or any(token in version for token in dynamic_tokens)
         or any(character.isspace() for character in version)
     )
-
-
-def _diagnostic(
-    code: str,
-    message: str,
-    path: Path | SourceLocation,
-    *,
-    severity: str = "error",
-) -> Diagnostic:
-    source = path if isinstance(path, SourceLocation) else SourceLocation(path)
-    return Diagnostic(code, severity, message, source)
 
 
 def package_ref(coordinate: str, *, public: bool = False) -> PackageRef:

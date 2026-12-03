@@ -257,13 +257,13 @@ class CargoEvidenceCollector:
             usages=usages,
             diagnostics=tuple(diagnostics),
             capabilities=(
-                _status("manifest", manifest_complete),
+                Capability.from_evidence("manifest", manifest_complete),
                 Capability(
                     "resolution",
                     CapabilityState.INCOMPLETE,
                     "Cargo.lock is a static superset; active features and targets are unknown",
                 ),
-                _status("security", security_complete),
+                Capability.from_evidence("security", security_complete),
                 Capability(
                     "usage",
                     CapabilityState.INCOMPLETE,
@@ -561,11 +561,3 @@ def _in_child_project(path: Path, project_root: Path) -> bool:
             return True
         directory = directory.parent
     return False
-
-
-def _status(name: str, complete: bool) -> Capability:
-    return Capability(
-        name,
-        CapabilityState.COMPLETE if complete else CapabilityState.INCOMPLETE,
-        None if complete else f"{name} evidence is incomplete",
-    )

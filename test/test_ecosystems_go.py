@@ -499,3 +499,125 @@ def test_go_replace_retains_asserted_coordinate_without_security_selection(
     assert bundle.declarations[1].metadata["integrity_verified"] is False
     assert not result.capability("security").complete
     assert bundle.usages[0].mapped_package.name == "new.example/fork"
+
+
+@pytest.mark.parametrize(
+    "imports",
+    [
+        "import `example.com/dep`",
+        r'import alias "example.com/\x64ep"',
+        r'import . "example.com/\u0064ep"',
+        'import (_ `example.com/dep`; "fmt")',
+        'import (\n/* before */ name /* between */ "example.com/dep"\n)',
+    ],
+)
+def test_go_source_import_lexical_forms_survive_cli(tmp_path, imports):
+    import json
+    import subprocess
+    import sys
+
+    (tmp_path / "go.mod").write_text(
+        "module example.com/app\nrequire example.com/dep v1.0.0\n"
+    )
+    source = "package main\n" + imports + "\n"
+    (tmp_path / "main.go").write_text(source)
+    result = RepositoryScanner().scan(
+        tmp_path, RepositoryScanOptions(security=False, enabled_ecosystems=("Go",))
+    )
+    usage = result.bundles[0].usages[0]
+    assert usage.reference == "example.com/dep"
+    assert usage.source.line == (3 if imports.startswith("import (\n") else 2)
+    assert (
+        usage.source.column
+        == source.splitlines()[usage.source.line - 1].index(
+            "`" if "`" in imports else '"'
+        )
+        + 1
+    )
+    assert not any(d.code == "source.invalid" for d in result.diagnostics)
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "depcheck",
+            "scan",
+            str(tmp_path),
+            "--offline",
+            "--format",
+            "json",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    report = json.loads(completed.stdout)
+    assert not any(f["code"] == "dependency.unused" for f in report["findings"])
+    assert report["inventory"]["usage_count"] == 1
+
+
+@pytest.mark.parametrize(
+    "header, incomplete",
+    [
+        ('/*\nimport "example.com/dep"\n*/\npackage main\n', False),
+        ('package main\n// import "example.com/dep"\n', False),
+        ('package main\nvar sample = `import "example.com/dep"`\n', False),
+        ('package main\nimport ("example.com/dep"', True),
+        ('package main\nimport "example.com/\\qdep"\n', True),
+        ("package main\n/* unterminated", True),
+        ('package main\nimport if "example.com/dep"\n', True),
+        ('package func\nimport "example.com/dep"\n', True),
+    ],
+)
+def test_go_source_invalid_is_not_zero_usage(tmp_path, header, incomplete):
+    import json
+    import subprocess
+    import sys
+
+    (tmp_path / "go.mod").write_text(
+        "module example.com/app\nrequire example.com/dep v1.0.0\n"
+    )
+    (tmp_path / "main.go").write_text(header)
+    result = RepositoryScanner().scan(
+        tmp_path, RepositoryScanOptions(security=False, enabled_ecosystems=("Go",))
+    )
+    assert not result.bundles[0].usages
+    assert any(d.code == "source.invalid" for d in result.diagnostics) == incomplete
+    assert any(f.code == "dependency.unused" for f in result.findings) == (
+        not incomplete
+    )
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "depcheck",
+            "scan",
+            str(tmp_path),
+            "--offline",
+            "--format",
+            "json",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    report = json.loads(completed.stdout)
+    assert any(f["code"] == "dependency.unused" for f in report["findings"]) == (
+        not incomplete
+    )
+    assert (
+        any(d["code"] == "source.invalid" for d in report["diagnostics"]) == incomplete
+    )
+
+
+def test_go_import_failure_remains_incomplete_through_index(tmp_path):
+    (tmp_path / "go.mod").write_text(
+        "module example.com/app\nrequire example.com/dep v1.0.0\n"
+    )
+    (tmp_path / "main.go").write_text('package main\nimport ("example.com/dep"')
+    service = DependencyAgentService(tmp_path)
+    service.index_repository()
+    explanation = service.explain_dependency("example.com/dep", ecosystem="Go")
+    assert not explanation["usages"]
+    assert not any(f["code"] == "dependency.unused" for f in explanation["findings"])
+    context = service.repository_context()
+    assert context["projects"][0]["capabilities"]["usage"]["state"] == "incomplete"

@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 
 from depcheck.ecosystems.java.catalog import collect_gradle_catalogs
-from depcheck.ecosystems.java.coordinates import _diagnostic, _is_exact_version
+from depcheck.ecosystems.java.coordinates import _is_exact_version
 from depcheck.ecosystems.java.coordinates import package_ref as _package_ref
 from depcheck.ecosystems.java.gradle import (
     _GRADLE_LOCK_NAMES,
@@ -14,6 +13,7 @@ from depcheck.ecosystems.java.gradle import (
     _parse_gradle,
 )
 from depcheck.ecosystems.java.maven import _parse_pom
+from depcheck.ecosystems.java.source import namespace_declarations
 from depcheck.ecosystems.registry import EcosystemPack, ProviderContext
 from depcheck.ecosystems.static import (
     StaticReadError,
@@ -22,27 +22,51 @@ from depcheck.ecosystems.static import (
     read_text,
 )
 from depcheck.filesystem import repository_operation
+from depcheck.filesystem.positions import SourcePositions
 from depcheck.model import (
     Capability,
-    CapabilityState,
     DependencyDeclaration,
     Diagnostic,
     EvidenceBundle,
     MappingConfidence,
     ProjectUnit,
     ResolvedDependency,
-    SourceLocation,
     UsageEvidence,
 )
 
-_IMPORT = re.compile(r"^\s*import\s+(?:static\s+)?([A-Za-z_][\w.]*)")
-_PACKAGE = re.compile(r"^\s*package\s+([A-Za-z_][\w.]*)")
 _CURATED_IMPORTS = {
     "com.fasterxml.jackson": "com.fasterxml.jackson.core:jackson-databind",
     "com.google.common": "com.google.guava:guava",
     "org.apache.commons.lang3": "org.apache.commons:commons-lang3",
-    "org.junit": "junit:junit",
+    "junit.framework": "junit:junit",
+    "junit.extensions": "junit:junit",
+    "org.junit.runner": "junit:junit",
+    "org.junit.runners": "junit:junit",
+    "org.junit.rules": "junit:junit",
+    "org.junit.experimental": "junit:junit",
+    "org.junit.jupiter.api": "org.junit.jupiter:junit-jupiter-api",
+    "org.junit.jupiter.params": "org.junit.jupiter:junit-jupiter-params",
+    "org.junit.platform.commons": "org.junit.platform:junit-platform-commons",
+    "org.junit.platform.engine": "org.junit.platform:junit-platform-engine",
+    "org.junit.platform.launcher": "org.junit.platform:junit-platform-launcher",
+    "org.junit.platform.suite.api": "org.junit.platform:junit-platform-suite-api",
+    "org.junit.vintage.engine": "org.junit.vintage:junit-vintage-engine",
     "org.slf4j": "org.slf4j:slf4j-api",
+    **{
+        "org.junit." + name: "junit:junit"
+        for name in (
+            "Test",
+            "Assert",
+            "Before",
+            "After",
+            "BeforeClass",
+            "AfterClass",
+            "Ignore",
+            "Rule",
+            "ClassRule",
+            "Assume",
+        )
+    },
 }
 
 
@@ -157,7 +181,7 @@ class JavaEvidenceCollector:
                 declarations = tuple(collected)
                 if len(evidence_files) > 1:
                     parse_diagnostics.append(
-                        _diagnostic(
+                        Diagnostic.at(
                             "manifest.gradle-build-file-ambiguous",
                             "Both Gradle DSL build files are inventoried; no active script was selected.",
                             manifest,
@@ -168,13 +192,13 @@ class JavaEvidenceCollector:
             manifest_complete = not parse_diagnostics
         except StaticReadError as exc:
             manifest_complete = False
-            diagnostics.append(_diagnostic("manifest.invalid", str(exc), manifest))
+            diagnostics.append(Diagnostic.at("manifest.invalid", str(exc), manifest))
 
         resolution_complete = False
         if project.manager == "maven":
             resolution_complete = False
             diagnostics.append(
-                _diagnostic(
+                Diagnostic.at(
                     "resolution.maven-build-graph-unknown",
                     "Maven coordinates are static assertions; implicit lifecycle plugins, "
                     "effective build selection and the installed graph remain uncollected",
@@ -186,7 +210,7 @@ class JavaEvidenceCollector:
         if plugin is not None:
             resolution_complete = False
             diagnostics.append(
-                _diagnostic(
+                Diagnostic.at(
                     "resolution.maven-plugin-activation-unknown",
                     "Maven plugin inventory does not establish an effective build, "
                     "profile/lifecycle selection, classloader resolution or execution; "
@@ -215,7 +239,7 @@ class JavaEvidenceCollector:
         )
         if project.manager == "gradle":
             diagnostics.append(
-                _diagnostic(
+                Diagnostic.at(
                     "resolution.gradle-build-graph-unknown",
                     "Gradle declarations are requested configuration; lock assertions retain configuration variants, not active build selection or installation.",
                     manifest,
@@ -233,7 +257,7 @@ class JavaEvidenceCollector:
                     diagnostics.extend(lock_diagnostics)
                 except StaticReadError as exc:
                     resolution_complete = False
-                    diagnostics.append(_diagnostic("lock.invalid", str(exc), lock))
+                    diagnostics.append(Diagnostic.at("lock.invalid", str(exc), lock))
 
         (
             usages,
@@ -254,11 +278,11 @@ class JavaEvidenceCollector:
             usages=usages,
             diagnostics=tuple(diagnostics),
             capabilities=(
-                _status("manifest", manifest_complete),
-                _status("resolution", resolution_complete),
-                _status("security", resolution_complete),
-                _status("usage", usage_complete),
-                _status("mapping", mapping_complete),
+                Capability.from_evidence("manifest", manifest_complete),
+                Capability.from_evidence("resolution", resolution_complete),
+                Capability.from_evidence("security", resolution_complete),
+                Capability.from_evidence("usage", usage_complete),
+                Capability.from_evidence("mapping", mapping_complete),
             ),
             source_files=source_files,
             evidence_files=evidence_files,
@@ -288,32 +312,39 @@ class JavaEvidenceCollector:
             and not path.name.endswith(".gradle.kts")
         )
         local_packages: set[str] = set()
-        texts: dict[Path, str] = {}
+        imports: dict[Path, list[tuple[str, int]]] = {}
+        positions: dict[Path, SourcePositions] = {}
         diagnostics: list[Diagnostic] = []
         complete = True
         for path in owned:
             try:
                 text = read_text(path)
+                namespaces = list(
+                    namespace_declarations(text, kotlin=path.suffix in {".kt", ".kts"})
+                )
             except StaticReadError as exc:
                 complete = False
-                diagnostics.append(_diagnostic("source.invalid", str(exc), path))
+                diagnostics.append(Diagnostic.at("source.invalid", str(exc), path))
                 continue
-            texts[path] = text
-            for line in text.splitlines():
-                match = _PACKAGE.match(line)
-                if match is not None:
-                    local_packages.add(match.group(1))
+            positions[path] = SourcePositions(path, text)
+            imports[path] = []
+            for kind, reference, offset in namespaces:
+                if kind == "package":
+                    local_packages.add(reference)
+                else:
+                    imports[path].append((reference, offset))
 
-        mappings = {**_CURATED_IMPORTS, **self.mappings}
-        prefixes = tuple(sorted(mappings, key=len, reverse=True))
+        mappings = tuple(
+            (mapping, tuple(sorted(mapping, key=len, reverse=True)), confidence)
+            for mapping, confidence in (
+                (self.mappings, MappingConfidence.CONFIGURED),
+                (_CURATED_IMPORTS, MappingConfidence.EXACT),
+            )
+        )
         usages: list[UsageEvidence] = []
         mapping_complete = True
-        for path, text in texts.items():
-            for line_number, line in enumerate(text.splitlines(), start=1):
-                match = _IMPORT.match(line)
-                if match is None:
-                    continue
-                reference = match.group(1)
+        for path, references in imports.items():
+            for reference, offset in references:
                 if reference.startswith(("java.", "kotlin.")) or any(
                     reference == prefix or reference.startswith(prefix + ".")
                     for prefix in local_packages
@@ -322,20 +353,23 @@ class JavaEvidenceCollector:
                 mapped_name: str | None = None
                 confidence = MappingConfidence.UNKNOWN
                 reason = "Java namespace is not a package coordinate"
-                for prefix in prefixes:
-                    if reference == prefix or reference.startswith(prefix + "."):
-                        mapped_name = mappings[prefix]
-                        confidence = (
-                            MappingConfidence.CONFIGURED
-                            if prefix in self.mappings
-                            else MappingConfidence.EXACT
-                        )
-                        reason = (
-                            "project import mapping"
-                            if confidence is MappingConfidence.CONFIGURED
-                            else "curated Java namespace mapping"
-                        )
+                for mapping, prefixes, confidence_value in mappings:
+                    for prefix in prefixes:
+                        if reference == prefix or reference.startswith(prefix + "."):
+                            mapped_name = mapping[prefix]
+                            confidence = confidence_value
+                            reason = (
+                                "project import mapping"
+                                if confidence is MappingConfidence.CONFIGURED
+                                else "curated Java namespace mapping"
+                            )
+                            break
+                    if mapped_name is not None:
                         break
+                if mapped_name is None and reference == "org.junit":
+                    mapped_name = "junit:junit"
+                    confidence = MappingConfidence.EXACT
+                    reason = "curated Java namespace mapping"
                 if mapped_name is None:
                     mapping_complete = False
                 usages.append(
@@ -343,7 +377,7 @@ class JavaEvidenceCollector:
                         project_id=project.project_id,
                         language="kotlin" if path.suffix in {".kt", ".kts"} else "java",
                         reference=reference,
-                        source=SourceLocation(path, line_number, match.start(1) + 1),
+                        source=positions[path].at(offset),
                         scope=_source_scope(path, project_root),
                         mapped_package=(
                             _package_ref(mapped_name)
@@ -413,11 +447,3 @@ def _nearest_java_root(path: Path, boundary: Path) -> Path:
 def _source_scope(path: Path, root: Path) -> str:
     parts = {part.lower() for part in path.relative_to(root).parts}
     return "test" if "test" in parts or "tests" in parts else "runtime"
-
-
-def _status(name: str, complete: bool) -> Capability:
-    return Capability(
-        name,
-        CapabilityState.COMPLETE if complete else CapabilityState.INCOMPLETE,
-        None if complete else f"{name} evidence is incomplete",
-    )

@@ -32,3 +32,8 @@ domain names still retain their configured ownership. These assertions establish
 not package availability, execution, installation or an exact selected version.
 Zero source imports do not make a configured tool unused. Refresh pre-revision-34
 indexes before querying this evidence.
+
+Source imports follow Go package/import header lexical rules, including interpreted
+and raw strings, aliases, comments and grouped declarations. Header parse failures
+mark usage evidence incomplete instead of establishing zero usage. Function bodies
+and build selection are not parsed or executed. Go keywords cannot serve as package names or import aliases. Refresh pre-revision-92 indexes.

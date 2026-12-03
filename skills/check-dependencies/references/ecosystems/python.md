@@ -19,6 +19,11 @@ file. SARIF uses a file-only location and preserves the virtual coordinates in
 `depcheck:reported-region` with `depcheck:region-status: notebook-virtual`.
 Invalid Unicode cells leave a diagnostic while readable cells remain collected;
 cell-to-JSON character mapping and actual notebook execution remain unsupported.
+Cell magic bodies remain uncollected, including Python-oriented magics. Their
+diagnostic keeps usage incomplete and prevents a false unused conclusion.
+Update previews use the same configured `python-roots` as scans and indexes.
+Unreadable discovery subtrees fail the operation instead of implying absence.
+Refresh indexes older than analysis revision 94.
 
 Compiled `requirements*.lock` and `*-requirements.lock` files provide exact
 Python version evidence, including multiline hash options and markers. These

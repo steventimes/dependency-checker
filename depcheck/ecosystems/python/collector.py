@@ -31,11 +31,10 @@ from depcheck.ecosystems.python.source_policy import (
 )
 from depcheck.ecosystems.registry import EcosystemPack, ProviderContext
 from depcheck.ecosystems.static import discover_files, exclusions_for, read_text
-from depcheck.filesystem import repository_operation
+from depcheck.filesystem import raise_discovery_error, repository_operation
 from depcheck.filesystem.positions import SourcePositions
 from depcheck.model import (
     Capability,
-    CapabilityState,
     DependencyDeclaration,
     Diagnostic,
     EvidenceBundle,
@@ -784,7 +783,7 @@ def collect_python_bundle(
         return replace(
             bundle,
             capabilities=tuple(
-                _status(capability.name, False)
+                Capability.from_evidence(capability.name, False)
                 if capability.name in {"usage", "mapping"}
                 else capability
                 for capability in bundle.capabilities
@@ -839,7 +838,9 @@ def collect_python_bundle(
         )
         bundle = replace(
             bundle,
-            capabilities=tuple(_status(c.name, False) for c in bundle.capabilities),
+            capabilities=tuple(
+                Capability.from_evidence(c.name, False) for c in bundle.capabilities
+            ),
             diagnostics=(*bundle.diagnostics, diagnostic),
             evidence_files=tuple(
                 dict.fromkeys(
@@ -1217,8 +1218,8 @@ def adapt_python_bundle(
         else ()
     )
     capabilities = (
-        _status("manifest", manifest_complete),
-        _status(
+        Capability.from_evidence("manifest", manifest_complete),
+        Capability.from_evidence(
             "resolution",
             manifest_complete
             and not source_diagnostics
@@ -1231,8 +1232,8 @@ def adapt_python_bundle(
             and not environment_requirements
             and not unknown_bindings,
         ),
-        _status("usage", usage_complete),
-        _status("mapping", mapping_complete),
+        Capability.from_evidence("usage", usage_complete),
+        Capability.from_evidence("mapping", mapping_complete),
     )
     return EvidenceBundle(
         project=project,
@@ -1367,14 +1368,6 @@ def _complete(diagnostics: Sequence[Diagnostic]) -> bool:
     return not any(item.severity == "error" for item in diagnostics)
 
 
-def _status(name: str, complete: bool) -> Capability:
-    return Capability(
-        name=name,
-        state=CapabilityState.COMPLETE if complete else CapabilityState.INCOMPLETE,
-        reason=None if complete else f"{name} evidence is incomplete",
-    )
-
-
 def _relative(path: Path, root: Path) -> Path:
     try:
         return path.resolve().relative_to(root.resolve())
@@ -1395,7 +1388,7 @@ def _has_manifest_candidate(
         "dockerfile",
         "makefile",
     }
-    for dirpath, dirnames, filenames in os.walk(root):
+    for dirpath, dirnames, filenames in os.walk(root, onerror=raise_discovery_error):
         dirnames[:] = [
             name
             for name in dirnames

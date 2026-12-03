@@ -34,6 +34,42 @@ from depcheck.model import CapabilityState
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@pytest.mark.parametrize(
+    "entry", ["static", "imports", "manifest", "python-detection", "freshness"]
+)
+def test_discovery_errors_never_become_empty_evidence(tmp_path, monkeypatch, entry):
+    from depcheck.ecosystems.python.collector import _has_manifest_candidate
+    from depcheck.ecosystems.static import discover_files
+    from depcheck.indexing.fingerprints import freshness_guard
+
+    child = tmp_path / "src"
+    child.mkdir()
+    (child / "app.py").write_text("import requests\n")
+    original = os.scandir
+
+    def scandir(path):
+        if Path(path) == child:
+            raise PermissionError(13, "unreadable source directory", str(child))
+        return original(path)
+
+    monkeypatch.setattr(os, "scandir", scandir)
+    with pytest.raises(PermissionError, match="unreadable source directory"):
+        if entry == "static":
+            discover_files(tmp_path, suffixes=frozenset({".py"}))
+        elif entry == "imports":
+            ImportScanner().scan_detailed(tmp_path)
+        elif entry == "manifest":
+            PythonManifestCollector(tmp_path).find_dependency_file()
+        elif entry == "python-detection":
+            _has_manifest_candidate(tmp_path)
+        else:
+            freshness_guard(
+                tmp_path,
+                load_project_config(tmp_path),
+                tmp_path / ".depcheck/index.sqlite3",
+            )
+
+
 def _stable_index(root: Path) -> str:
     index = RepositoryIndex(root)
     payload = {

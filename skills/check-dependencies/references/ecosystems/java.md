@@ -1,5 +1,11 @@
 # Maven and Gradle evidence
 
+Java/Kotlin package and import declarations are read lexically, including comment
+separators, aliases and same-line declarations. Unsupported declaration syntax
+keeps usage incomplete. JUnit mappings distinguish known JUnit 3/4, Jupiter and
+Platform namespaces; unknown ownership stays unknown and configured mappings
+take precedence. Refresh indexes older than analysis revision 94.
+
 For Gradle use `ecosystem: Maven` and the qualified `maven:gradle:<root>` ID.
 Supported literal calls are conditional configuration assertions, with original
 positions, `gradle-required` requests, wrappers and lexical contexts; constraints

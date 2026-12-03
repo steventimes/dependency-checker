@@ -12,6 +12,7 @@ from typing import ClassVar
 from depcheck.filesystem import (
     read_python,
     read_text,
+    raise_discovery_error,
     repository_operation,
     require_within_project,
 )
@@ -475,6 +476,17 @@ class ImportScanner:
                 continue
 
             source = source.replace("\r\n", "\n").replace("\r", "\n")
+            if next(
+                (line.lstrip() for line in source.splitlines() if line.strip()), ""
+            ).startswith("%%"):
+                diagnostics.append(
+                    Diagnostic(
+                        code="source.notebook-cell-magic-uncollected",
+                        severity="error",
+                        message=f"notebook 第 {cell_number} 个代码单元使用 cell magic，正文语言与导入未收集。",
+                        source=SourceLocation(path, line=line_offset + 1),
+                    )
+                )
             sanitized = _sanitize_notebook_source(source)
             try:
                 tree = parse_python_ast(sanitized)
@@ -518,7 +530,9 @@ class ImportScanner:
         return local_modules
 
     def _iter_python_files(self, root: Path):
-        for dirpath, dirnames, filenames in os.walk(root):
+        for dirpath, dirnames, filenames in os.walk(
+            root, onerror=raise_discovery_error
+        ):
             dirnames[:] = [
                 dirname
                 for dirname in dirnames

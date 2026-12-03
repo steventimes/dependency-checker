@@ -13,7 +13,6 @@ from xml.parsers import expat
 
 from depcheck.ecosystems.java.coordinates import (
     _PROPERTY,
-    _diagnostic,
     _valid_maven_coordinate,
 )
 from depcheck.ecosystems.java.coordinates import package_ref as _package_ref
@@ -111,7 +110,7 @@ def _parse_pom(
         scope = resolver.substitute(dependency.scope)
         if not _valid_maven_coordinate(group, artifact):
             diagnostics.append(
-                _diagnostic(
+                Diagnostic.at(
                     "manifest.invalid-dependency",
                     "Maven dependency is missing a usable groupId or artifactId",
                     dependency.source,
@@ -129,7 +128,7 @@ def _parse_pom(
             continue
         if packaging == "pom" and scope == "import":
             diagnostics.append(
-                _diagnostic(
+                Diagnostic.at(
                     "manifest.bom-unavailable",
                     f"Imported Maven BOM {group}:{artifact} is not available from local static evidence.",
                     dependency.source,
@@ -185,7 +184,7 @@ def _parse_pom(
         scope = resolver.substitute(dependency.scope)
         if not _valid_maven_coordinate(group, artifact):
             diagnostics.append(
-                _diagnostic(
+                Diagnostic.at(
                     "manifest.invalid-dependency",
                     "Maven dependency is missing a usable groupId or artifactId",
                     dependency.source,
@@ -239,7 +238,7 @@ def _parse_pom(
             )
         if not version:
             diagnostics.append(
-                _diagnostic(
+                Diagnostic.at(
                     "manifest.version-unresolved",
                     f"Maven dependency {group}:{artifact} has no locally verifiable version.",
                     dependency.source,
@@ -298,7 +297,7 @@ def _load_effective_pom(
         raise StaticReadError(f"cannot resolve {manifest}: {exc}") from exc
     if canonical in stack:
         diagnostics.append(
-            _diagnostic(
+            Diagnostic.at(
                 "manifest.parent-cycle",
                 f"Maven parent cycle reaches {canonical}.",
                 manifest,
@@ -307,7 +306,7 @@ def _load_effective_pom(
         return None
     if depth >= _MAX_POM_PARENT_DEPTH:
         diagnostics.append(
-            _diagnostic(
+            Diagnostic.at(
                 "manifest.parent-depth-exceeded",
                 f"Maven parent chain exceeds {_MAX_POM_PARENT_DEPTH} local files.",
                 manifest,
@@ -360,7 +359,7 @@ def _load_effective_pom(
                     if explicit_path
                     else "The Maven parent is not available as bounded local repository evidence."
                 )
-                diagnostics.append(_diagnostic(code, message, manifest))
+                diagnostics.append(Diagnostic.at(code, message, manifest))
             elif not candidate.is_file():
                 _diagnose_parent_unavailable(manifest, declared_parent, diagnostics)
             else:
@@ -390,7 +389,7 @@ def _load_effective_pom(
                     or expected_parent != actual_coordinate
                 ):
                     diagnostics.append(
-                        _diagnostic(
+                        Diagnostic.at(
                             "manifest.parent-coordinate-mismatch",
                             "The local Maven parent does not match the declared parent coordinate.",
                             manifest,
@@ -509,7 +508,7 @@ def _pom_plugin_specs(
                 ):
                     activation["uncollected_conditions"] = True
                     diagnostics.append(
-                        _diagnostic(
+                        Diagnostic.at(
                             "manifest.maven-profile-activation-uncollected",
                             "Maven profile activation contains unsupported nested conditions; activation remains unknown",
                             positions.get(id(condition), SourceLocation(manifest)),
@@ -710,7 +709,7 @@ def _maven_plugin_declarations(
             re.fullmatch(r"[A-Za-z0-9_.-]+", value) for value in (group, artifact)
         ):
             diagnostics.append(
-                _diagnostic(
+                Diagnostic.at(
                     "manifest.maven-plugin-identity-unresolved",
                     "Maven plugin identity is missing, invalid or unresolved",
                     plugin.source,
@@ -751,7 +750,7 @@ def _maven_plugin_declarations(
             )
             if not _valid_maven_coordinate(dep_group, dep_artifact):
                 diagnostics.append(
-                    _diagnostic(
+                    Diagnostic.at(
                         "manifest.maven-plugin-identity-unresolved",
                         f"Maven {input_kind} identity is missing or unresolved",
                         dependency.source,
@@ -816,7 +815,7 @@ def _maven_plugin_declarations(
             )
             if remaining < 0:
                 diagnostics.append(
-                    _diagnostic(
+                    Diagnostic.at(
                         "manifest.maven-plugin-budget",
                         "Maven plugin evidence expansion exceeded the bounded metadata budget; remaining assertions are uncollected",
                         source,
@@ -934,7 +933,7 @@ def _diagnose_maven_identity_expressions(
             continue
         unresolved = True
         diagnostics.append(
-            _diagnostic(
+            Diagnostic.at(
                 "manifest.unsupported-expression",
                 f"Cannot resolve Maven {field} expression {raw}.",
                 dependency.source,
@@ -952,7 +951,7 @@ def _diagnose_maven_expression(
 ) -> None:
     if version and _PROPERTY.search(version):
         diagnostics.append(
-            _diagnostic(
+            Diagnostic.at(
                 "manifest.unsupported-expression",
                 f"Cannot resolve Maven version expression {raw_version}.",
                 manifest,
@@ -970,7 +969,7 @@ def _diagnose_parent_unavailable(
         coordinate.get(field, "") for field in ("groupId", "artifactId", "version")
     ).strip(":")
     diagnostics.append(
-        _diagnostic(
+        Diagnostic.at(
             "manifest.parent-unavailable",
             f"Maven parent {name or '(unspecified)'} is not available from bounded local repository evidence.",
             manifest,

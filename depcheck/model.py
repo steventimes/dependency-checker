@@ -13,7 +13,7 @@ from packaging.requirements import Requirement
 from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name
 
-ANALYSIS_REVISION = 93
+ANALYSIS_REVISION = 94
 
 
 class CapabilityState(StrEnum):
@@ -28,6 +28,14 @@ class Capability:
     name: str
     state: CapabilityState
     reason: str | None = None
+
+    @classmethod
+    def from_evidence(cls, name: str, complete: bool) -> Capability:
+        return cls(
+            name,
+            CapabilityState.COMPLETE if complete else CapabilityState.INCOMPLETE,
+            None if complete else f"{name} evidence is incomplete",
+        )
 
     @property
     def complete(self) -> bool:
@@ -435,6 +443,18 @@ class Diagnostic:
 
         object.__setattr__(self, "message", redact_source(self.message))
 
+    @classmethod
+    def at(
+        cls,
+        code: str,
+        message: str,
+        path: Path | SourceLocation,
+        *,
+        severity: str = "error",
+    ) -> Diagnostic:
+        source = path if isinstance(path, SourceLocation) else SourceLocation(path)
+        return cls(code, severity, message, source)
+
     def to_dict(self, root: Path | None = None) -> dict[str, Any]:
         result: dict[str, Any] = {
             "code": self.code,
@@ -466,6 +486,12 @@ class Finding:
         }
 
 
+def _report_status(report: AnalysisReport | ScanResult) -> str:
+    if not report.complete:
+        return "incomplete"
+    return "fail" if report.findings else "pass"
+
+
 @dataclass(frozen=True, slots=True)
 class AnalysisReport:
     findings: tuple[Finding, ...] = field(default_factory=tuple)
@@ -478,9 +504,7 @@ class AnalysisReport:
 
     @property
     def status(self) -> str:
-        if not self.complete:
-            return "incomplete"
-        return "fail" if self.findings else "pass"
+        return _report_status(self)
 
     @property
     def risk_count(self) -> int:
@@ -525,9 +549,7 @@ class ScanResult:
 
     @property
     def status(self) -> str:
-        if not self.complete:
-            return "incomplete"
-        return "fail" if self.findings else "pass"
+        return _report_status(self)
 
     @property
     def summary(self) -> dict[str, Any]:

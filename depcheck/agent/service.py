@@ -15,7 +15,12 @@ from depcheck.evidence.compare import compare_inventories, compare_snapshots
 from depcheck.evidence.export import export_evidence
 from depcheck.evidence.external import KINDS, inspect_external_evidence
 from depcheck.evidence.sbom import inspect_sbom
-from depcheck.filesystem import capture_reads, default_index_path, repository_operation
+from depcheck.filesystem import (
+    capture_reads,
+    default_index_path,
+    project_relative_name,
+    repository_operation,
+)
 from depcheck.indexing import RepositoryIndex, RepositoryIndexer
 from depcheck.indexing.fingerprints import freshness_guard
 from depcheck.security.evidence import inspect_security_evidence
@@ -64,7 +69,9 @@ class DependencyAgentService:
             project_ids=project_ids,
         )
         payload = asdict(result)
-        payload["index_path"] = self._relative(result.index_path)
+        payload["index_path"] = project_relative_name(
+            result.index_path, self.project_root
+        )
         from depcheck.contracts import backend_info
 
         payload["backend"] = backend_info()
@@ -102,7 +109,9 @@ class DependencyAgentService:
         )
         payload["index"] = {
             **asdict(refreshed),
-            "index_path": self._relative(refreshed.index_path),
+            "index_path": project_relative_name(
+                refreshed.index_path, self.project_root
+            ),
             "schema": "depcheck.agent.index-result.v1",
         }
         payload["context"] = self.repository_context()
@@ -512,9 +521,3 @@ class DependencyAgentService:
         if requested < 1:
             raise ValueError("limit must be positive")
         return min(requested, self.max_results)
-
-    def _relative(self, path: Path) -> str:
-        try:
-            return Path(path).resolve().relative_to(self.project_root).as_posix()
-        except ValueError:
-            return Path(path).name

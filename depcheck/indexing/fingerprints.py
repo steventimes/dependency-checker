@@ -21,7 +21,12 @@ from depcheck.ecosystems.static import (
     discover_files,
     is_excluded,
 )
-from depcheck.filesystem import ReadLimitError, read_bytes, require_within_project
+from depcheck.filesystem import (
+    ReadLimitError,
+    read_bytes,
+    require_within_project,
+    raise_discovery_error,
+)
 from depcheck.model import ANALYSIS_REVISION, EvidenceBundle
 from depcheck.profiling import measured
 
@@ -100,7 +105,7 @@ def freshness_guard(root: Path, config: DepcheckConfig, index_path: Path) -> str
         *(Path(str(index_path) + suffix) for suffix in ("-wal", "-shm", "-journal")),
     }
     for current, directories, filenames in os.walk(
-        root, topdown=True, followlinks=False
+        root, topdown=True, followlinks=False, onerror=raise_discovery_error
     ):
         parent = Path(current)
         directories[:] = sorted(

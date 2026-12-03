@@ -66,6 +66,7 @@ def discover_files(
         repository_root,
         topdown=True,
         followlinks=False,
+        onerror=bounded_io.raise_discovery_error,
     ):
         current_path = Path(current)
         directories[:] = sorted(

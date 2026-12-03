@@ -14,6 +14,132 @@ from depcheck.engine import RepositoryScanner, RepositoryScanOptions
 from depcheck.output import build_cyclonedx
 
 
+@pytest.mark.parametrize(
+    "filename,text,reference,complete",
+    [
+        (
+            "App.java",
+            "package demo; import org.slf4j.Logger; class App {}",
+            "org.slf4j.Logger",
+            True,
+        ),
+        (
+            "App.java",
+            "/* import ghost.Missing; */\nimport/* between */\norg.slf4j.\nLogger; class App {}",
+            "org.slf4j.Logger",
+            True,
+        ),
+        (
+            "App.kt",
+            '/* outer /* nested */ comment */\npackage demo; import/* comment */org.slf4j.Logger as Log\nval sample = "import ghost.Missing"',
+            "org.slf4j.Logger",
+            True,
+        ),
+        (
+            "App.kt",
+            "package demo\nimport /* gap\n*/org\n .slf4j /* gap\n*/ .Logger as Log\nclass App {}",
+            "org.slf4j.Logger",
+            True,
+        ),
+        (
+            "App.java",
+            '/*\nimport ghost.Missing;\n*/\nclass App { String sample = "import ghost.Other;"; }',
+            None,
+            True,
+        ),
+        ("App.java", "import org.slf4j.; class App {}", None, False),
+        ("App.java", r"\u0069mport org.slf4j.Logger;", None, False),
+    ],
+    ids=[
+        "same-line",
+        "comment-and-newlines",
+        "kotlin-alias",
+        "kotlin-multiline-comments",
+        "comment-only",
+        "malformed",
+        "unicode-unknown",
+    ],
+)
+def test_java_namespace_lexing_preserves_usage_and_incompleteness(
+    tmp_path, filename, text, reference, complete
+):
+    (tmp_path / "pom.xml").write_text(
+        "<project><dependencies><dependency><groupId>org.slf4j</groupId>"
+        "<artifactId>slf4j-api</artifactId><version>2.0.0</version>"
+        "</dependency></dependencies></project>"
+    )
+    source = tmp_path / filename
+    source.write_text(text)
+    result = RepositoryScanner().scan(
+        tmp_path, RepositoryScanOptions(security=False, enabled_ecosystems=("Maven",))
+    )
+    bundle = result.bundles[0]
+    assert [u.reference for u in bundle.usages] == ([reference] if reference else [])
+    assert (
+        next(c.complete for c in bundle.capabilities if c.name == "usage") == complete
+    )
+    assert any(f.code == "dependency.unused" for f in result.findings) == (
+        complete and reference is None
+    )
+    assert not any(f.code == "dependency.missing" for f in result.findings)
+    if reference:
+        usage = bundle.usages[0]
+        start = text.index("org")
+        assert usage.mapped_package.name == "org.slf4j:slf4j-api"
+        assert (usage.source.path, usage.source.line, usage.source.column) == (
+            source,
+            text[:start].count("\n") + 1,
+            len(text[:start].rsplit("\n", 1)[-1]) + 1,
+        )
+
+
+@pytest.mark.parametrize(
+    "reference,coordinate",
+    [
+        ("org.junit.Test", "junit:junit"),
+        ("org.junit.Assert.assertEquals", "junit:junit"),
+        ("junit.framework.TestCase", "junit:junit"),
+        ("org.junit.jupiter.api.Test", "org.junit.jupiter:junit-jupiter-api"),
+        (
+            "org.junit.jupiter.params.ParameterizedTest",
+            "org.junit.jupiter:junit-jupiter-params",
+        ),
+        (
+            "org.junit.platform.engine.TestEngine",
+            "org.junit.platform:junit-platform-engine",
+        ),
+        (
+            "org.junit.platform.launcher.Launcher",
+            "org.junit.platform:junit-platform-launcher",
+        ),
+        ("org.junit.jupiter.Unknown", None),
+        ("org.junit.platform.Unknown", None),
+        ("org.junit.ClassLookingName", None),
+    ],
+)
+def test_junit_namespaces_require_known_ownership_and_allow_configuration(
+    tmp_path, reference, coordinate
+):
+    from depcheck.ecosystems.java.collector import JavaEvidenceCollector
+
+    (tmp_path / "pom.xml").write_text("<project><artifactId>app</artifactId></project>")
+    (tmp_path / "App.java").write_text(f"import {reference};\nclass App {{}}")
+    pack = create_maven_pack()
+    context = ProviderContext(tmp_path)
+    project = pack.detector.detect(context)[0]
+    bundle = pack.collector.collect(context, project, pack)
+    usage = bundle.usages[0]
+    assert (usage.mapped_package.name if usage.mapped_package else None) == coordinate
+    assert next(c.complete for c in bundle.capabilities if c.name == "mapping") == (
+        coordinate is not None
+    )
+    configured = JavaEvidenceCollector(
+        {"org.junit": "private:testing", "junit": "private:testing"}
+    ).collect(context, project, pack)
+    assert configured.usages[0].mapped_package.name == "private:testing"
+    assert configured.usages[0].mapping_confidence.value == "configured"
+
+
 def test_unmapped_java_namespace_has_project_and_reference_location(tmp_path):
     (tmp_path / "pom.xml").write_text(
         "<project><artifactId>example</artifactId></project>"

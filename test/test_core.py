@@ -3497,6 +3497,35 @@ def test_ast_source_positions_support_universal_newlines_without_byte_columns():
         ] == [(1, lines[0].index("first") + 1), (2, lines[1].index("second") + 1)]
 
 
+@pytest.mark.parametrize("magic", ["%%time", "%%capture", "%%bash"])
+def test_notebook_cell_magic_cannot_prove_unused(tmp_path, magic):
+    from depcheck.agent import DependencyAgentService
+
+    (tmp_path / "requirements.txt").write_text("requests==2.32.4\n")
+    (tmp_path / "book.ipynb").write_text(
+        json.dumps(
+            {"cells": [{"cell_type": "code", "source": f"{magic}\nimport requests\n"}]}
+        )
+    )
+    result = RepositoryScanner().scan(
+        tmp_path, RepositoryScanOptions(security=False, compatibility=False)
+    )
+    assert not result.capability("dependency_hygiene").complete
+    assert not result.bundles[0].usages
+    assert not any(f.code == "dependency.unused" for f in result.findings)
+    diagnostic = next(
+        d
+        for d in result.diagnostics
+        if d.code == "source.notebook-cell-magic-uncollected"
+    )
+    assert diagnostic.source.line == 1
+    service = DependencyAgentService(tmp_path)
+    service.index_repository()
+    explanation = service.explain_dependency("requests")
+    assert not explanation["usage_complete"]
+    assert not any(f["code"] == "dependency.unused" for f in explanation["findings"])
+
+
 def test_notebook_columns_keep_cell_context_and_sarif_qualifies_virtual_regions(
     tmp_path,
 ):

@@ -22,7 +22,6 @@ from depcheck.filesystem import repository_operation
 from depcheck.filesystem.positions import SourcePositions, parse_python_ast
 from depcheck.model import (
     Capability,
-    CapabilityState,
     DependencyDeclaration,
     Diagnostic,
     EvidenceBundle,
@@ -242,7 +241,7 @@ class CppEvidenceCollector:
         except StaticReadError as exc:
             manifest_complete = False
             diagnostics.append(
-                _diagnostic("manifest.invalid", str(exc), exc.source or manifest)
+                Diagnostic.at("manifest.invalid", str(exc), exc.source or manifest)
             )
 
         resolved: tuple[ResolvedDependency, ...] = tuple(
@@ -282,10 +281,10 @@ class CppEvidenceCollector:
             except StaticReadError as exc:
                 resolution_complete = False
                 diagnostics.append(
-                    _diagnostic("lock.invalid", str(exc), exc.source or lock)
+                    Diagnostic.at("lock.invalid", str(exc), exc.source or lock)
                 )
         diagnostics.append(
-            _diagnostic(
+            Diagnostic.at(
                 "resolution.cpp-activation-unknown",
                 "C/C++ versions are static assertions; active build contexts, "
                 "lock selection and installed packages remain unknown",
@@ -315,10 +314,10 @@ class CppEvidenceCollector:
             usages=usages,
             diagnostics=tuple(diagnostics),
             capabilities=(
-                _status("manifest", manifest_complete),
-                _status("resolution", resolution_complete),
-                _status("usage", usage_complete),
-                _status("mapping", mapping_complete),
+                Capability.from_evidence("manifest", manifest_complete),
+                Capability.from_evidence("resolution", resolution_complete),
+                Capability.from_evidence("usage", usage_complete),
+                Capability.from_evidence("mapping", mapping_complete),
             ),
             source_files=source_files,
             evidence_files=evidence_files,
@@ -360,7 +359,7 @@ class CppEvidenceCollector:
                 text = read_text(path)
             except StaticReadError as exc:
                 complete = False
-                diagnostics.append(_diagnostic("source.invalid", str(exc), path))
+                diagnostics.append(Diagnostic.at("source.invalid", str(exc), path))
                 continue
             positions = SourcePositions(path, text)
             includes = []
@@ -369,7 +368,7 @@ class CppEvidenceCollector:
                     if isinstance(item, CppSourceGap):
                         complete = False
                         diagnostics.append(
-                            _diagnostic(
+                            Diagnostic.at(
                                 "source.cpp-uncollected",
                                 item.reason,
                                 positions.at(item.offset),
@@ -380,7 +379,7 @@ class CppEvidenceCollector:
                         includes.append(item)
             except StaticReadError as exc:
                 complete = False
-                diagnostics.append(_diagnostic("source.invalid", str(exc), path))
+                diagnostics.append(Diagnostic.at("source.invalid", str(exc), path))
             for include in includes:
                 delimiter, reference = include.delimiter, include.reference
                 if _ignore_header(reference, delimiter, path, project_root):
@@ -468,7 +467,7 @@ class CppEvidenceCollector:
                     )
             except StaticReadError as exc:
                 complete = False
-                diagnostics.append(_diagnostic("source.invalid", str(exc), cmake))
+                diagnostics.append(Diagnostic.at("source.invalid", str(exc), cmake))
         return (
             tuple(usages),
             source_files,
@@ -768,7 +767,7 @@ def _parse_vcpkg(
     except StaticReadError as exc:
         defaults_complete = False
         diagnostics.append(
-            _diagnostic(
+            Diagnostic.at(
                 "manifest.invalid-vcpkg-default-feature",
                 str(exc),
                 positions.key("default-features"),
@@ -813,7 +812,7 @@ def _parse_vcpkg(
             exhausted = limit < len(dependencies)
             if exhausted:
                 diagnostics.append(
-                    _diagnostic(
+                    Diagnostic.at(
                         "manifest.vcpkg-feature-budget",
                         "vcpkg feature context expansion exceeded the evidence budget; remaining declarations are uncollected",
                         positions.key("features", feature),
@@ -825,7 +824,7 @@ def _parse_vcpkg(
             )
         except StaticReadError as exc:
             diagnostics.append(
-                _diagnostic(
+                Diagnostic.at(
                     "manifest.invalid-vcpkg-feature",
                     str(exc),
                     positions.key("features", feature),
@@ -1045,26 +1044,3 @@ def _source_scope(path: Path, root: Path) -> str:
 
 def _relative_child(root: Path, name: str) -> Path:
     return root / name if root != Path(".") else Path(name)
-
-
-def _diagnostic(
-    code: str,
-    message: str,
-    path: Path | SourceLocation,
-    *,
-    severity: str = "error",
-) -> Diagnostic:
-    return Diagnostic(
-        code,
-        severity,
-        message,
-        path if isinstance(path, SourceLocation) else SourceLocation(path),
-    )
-
-
-def _status(name: str, complete: bool) -> Capability:
-    return Capability(
-        name,
-        CapabilityState.COMPLETE if complete else CapabilityState.INCOMPLETE,
-        None if complete else f"{name} evidence is incomplete",
-    )

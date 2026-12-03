@@ -17,7 +17,7 @@ from depcheck.ecosystems import EcosystemRegistry, create_default_registry
 from depcheck.ecosystems.python.manifest import PythonManifestCollector
 from depcheck.ecosystems.static import is_excluded
 from depcheck.engine import RepositoryScanner, RepositoryScanOptions
-from depcheck.filesystem import require_within_project
+from depcheck.filesystem import project_relative_name, require_within_project
 
 
 class DependencyUpdatePlanner:
@@ -117,7 +117,10 @@ class DependencyUpdatePlanner:
         units = create_default_registry().discover(
             self.project_root,
             ("PyPI",),
-            settings={"excluded_directories": config.excluded_directories},
+            settings={
+                "excluded_directories": config.excluded_directories,
+                "python_roots": config.python_roots,
+            },
         )
         selected = next((u for u in units if u.project_id == project_id), None)
         if project_id is not None and selected is None:
@@ -271,7 +274,7 @@ class DependencyUpdatePlanner:
 
     def _update_plan_payload(self, plan: RequirementUpdatePlan) -> dict[str, Any]:
         return {
-            "file": self._relative(plan.file_path),
+            "file": project_relative_name(plan.file_path, self.project_root),
             "updated": plan.updated,
             "added": plan.added,
             "preview": plan.updated_content,
@@ -315,9 +318,3 @@ class DependencyUpdatePlanner:
                 }
             ],
         }
-
-    def _relative(self, path: Path) -> str:
-        try:
-            return Path(path).resolve().relative_to(self.project_root).as_posix()
-        except ValueError:
-            return Path(path).name

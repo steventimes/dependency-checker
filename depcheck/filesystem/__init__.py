@@ -16,13 +16,18 @@ from contextlib import ExitStack, contextmanager, nullcontext
 from contextvars import ContextVar
 from functools import wraps
 from pathlib import Path
-from typing import Any, Callable, ParamSpec, TypeVar
+from typing import Any, Callable, NoReturn, ParamSpec, TypeVar
 
 from depcheck.profiling import count_work, measured
 
 
 class ProjectPathError(PermissionError):
     """文件访问目标越过调用方指定的权威项目根目录。"""
+
+
+def raise_discovery_error(error: OSError) -> NoReturn:
+    """An unreadable subtree cannot establish absence of dependency evidence."""
+    raise error
 
 
 def external_path_executable(project_root: Path, name: str) -> str | None:
@@ -52,6 +57,14 @@ def require_within_project(
             f"refusing to {operation} a path outside the project root"
         ) from exc
     return resolved
+
+
+def project_relative_name(path: Path, project_root: Path) -> str:
+    """Display repository paths relative to the root and external paths by basename."""
+    try:
+        return Path(path).resolve().relative_to(project_root).as_posix()
+    except ValueError:
+        return Path(path).name
 
 
 def default_index_path(project_root: Path) -> Path:

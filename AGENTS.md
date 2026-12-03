@@ -17,7 +17,8 @@ only within the user's requested scope.
 
 The project is an Agent Skill with an MCP server and CLI backend. The selected
 release candidate is 0.7.0; source and plugin metadata use 0.7.0,
-analysis revision 93 and index schema v8. The prior GitHub release is
+analysis revision 93 and index schema v8. Development evidence now uses
+analysis revision 94; the index schema remains v8. The prior GitHub release is
 [0.6.0](https://github.com/steventimes/dependency-checker/releases/tag/v0.6.0).
 Release publication and CI status must be verified separately. The PyPI name
 `depcheck` belongs to an unrelated project; distribution here uses GitHub assets.

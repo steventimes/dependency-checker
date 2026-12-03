@@ -21,6 +21,7 @@ from depcheck.filesystem import (
     ProjectPathError,
     repository_operation,
     require_within_project,
+    raise_discovery_error,
 )
 from depcheck.model import (
     Diagnostic,
@@ -102,7 +103,9 @@ class PythonManifestCollector:
         seen: set[Path] = set()
         self.discovery_diagnostics = []
 
-        for dirpath, dirnames, filenames in os.walk(self.project_root):
+        for dirpath, dirnames, filenames in os.walk(
+            self.project_root, onerror=raise_discovery_error
+        ):
             dirnames[:] = [
                 dirname
                 for dirname in dirnames

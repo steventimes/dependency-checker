@@ -1640,6 +1640,15 @@ def test_configured_python_roots_separate_anonymous_components(tmp_path):
         )
         == 1
     )
+    preview = service.plan_dependency_updates(
+        {"requests": "==2.0.0"}, project_id="pypi:python:a"
+    )
+    assert "error" not in preview
+    assert preview["project_id"] == "pypi:python:a"
+    assert [p["file"] for p in preview["plans"]] == ["a/requirements.txt"]
+    assert "requests==2.0.0" in preview["plans"][0]["preview"]
+    assert (tmp_path / "a/requirements.txt").read_text() == "requests==1.0.0\n"
+    assert (tmp_path / "b/requirements.txt").read_text() == "urllib3==1.0.0\n"
 
 
 def test_uv_workspace_members_keep_ownership_and_shared_activation_unknown(tmp_path):
