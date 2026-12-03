@@ -14,7 +14,7 @@ from packaging.specifiers import InvalidSpecifier, SpecifierSet
 
 from depcheck.ecosystems.static import StaticReadError, discover_files, read_text
 from depcheck.filesystem.positions import SourcePositions
-from depcheck.model import (
+from depcheck.core.model import (
     Diagnostic,
     ManifestParseResult,
     PythonRequirement,

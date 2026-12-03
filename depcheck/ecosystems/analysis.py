@@ -7,7 +7,7 @@ from typing import Any
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.version import InvalidVersion, Version
 
-from depcheck.model import (
+from depcheck.core.model import (
     AnalysisReport,
     DependencyDeclaration,
     Diagnostic,

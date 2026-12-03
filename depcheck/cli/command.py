@@ -11,20 +11,19 @@ from typing import Any
 
 from depcheck._version import __version__
 from depcheck.agent import DependencyAgentService
-from depcheck.config import load_project_config
-from depcheck.contracts import SCHEMA_NAMES, output_schema
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
-from depcheck.output import (
-    build_cyclonedx,
-    build_sarif,
+from depcheck.core.config import load_project_config
+from depcheck.reporting.contracts import SCHEMA_NAMES, output_schema
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.reporting.cyclonedx import build_cyclonedx
+from depcheck.reporting.sarif import build_sarif
+from depcheck.reporting.output import (
     escape_terminal,
-    evaluate_policy,
-    load_policy,
     render_snapshot_comparison,
     render_json,
     render_text,
 )
-from depcheck.profiling import capture_profile, profile_payload
+from depcheck.reporting.policy import evaluate_policy, load_policy
+from depcheck.diagnostics.profiling import capture_profile, profile_payload
 from depcheck.reporting.policy import normalize_fail_on
 
 _FORMATS = ("text", "json", "sarif", "cyclonedx-json")
@@ -296,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
         return int(exc.code or 0)
 
     if arguments.command == "runtime":
-        from depcheck.contracts import backend_info
+        from depcheck.reporting.contracts import backend_info
 
         print(json.dumps(backend_info(), indent=2, sort_keys=True))
         return 0

@@ -20,16 +20,16 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from depcheck.agent import DependencyAgentService
-from depcheck.config import ConfigurationError, load_project_config
+from depcheck.core.config import ConfigurationError, load_project_config
 from depcheck.ecosystems.analysis import EvidenceAnalyzer
 from depcheck.ecosystems.python.imports import ImportScanner
 from depcheck.ecosystems.python.manifest import PythonManifestCollector
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
 from depcheck.filesystem import ProjectPathError, read_bytes, require_within_project
 from depcheck.indexing import RepositoryIndex, RepositoryIndexer
 from depcheck.indexing.models import INDEX_SCHEMA
 from depcheck.indexing.store import IndexStore
-from depcheck.model import CapabilityState
+from depcheck.core.model import CapabilityState
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -201,7 +201,7 @@ def test_multilingual_inventory_gate_rejects_self_consistent_wrong_evidence(
     tmp_path, fault
 ):
     from dataclasses import replace
-    from depcheck.model import (
+    from depcheck.core.model import (
         EvidenceBundle,
         PackageRef,
         ProjectUnit,
@@ -334,7 +334,7 @@ def test_cargo_override_gate_rejects_lost_inheritance_and_false_directness(
 ):
     from dataclasses import replace
 
-    from depcheck.model import (
+    from depcheck.core.model import (
         DependencyDeclaration,
         Diagnostic,
         EvidenceBundle,
@@ -525,7 +525,7 @@ def test_pipenv_inventory_gate_rejects_category_and_condition_corruption(
 ):
     from dataclasses import replace
 
-    from depcheck.model import (
+    from depcheck.core.model import (
         EvidenceBundle,
         PackageRef,
         ProjectUnit,
@@ -1936,7 +1936,7 @@ def test_multilingual_cached_requirement_metadata_rejects_invalid_json(tmp_path,
 
 
 def test_index_preserves_capability_states_and_reasons(tmp_path: Path) -> None:
-    from depcheck.model import Capability, EvidenceBundle, ProjectUnit
+    from depcheck.core.model import Capability, EvidenceBundle, ProjectUnit
 
     project = ProjectUnit("example:unit:.", Path("."), "example", "example", "unit")
     states = (
@@ -2034,7 +2034,7 @@ def test_wheel_install_runner_rejects_missing_wheel(tmp_path: Path) -> None:
 
 
 def test_analysis_change_reparses_cached_python_usage(tmp_path: Path) -> None:
-    from depcheck.model import ImportEvidence, SourceLocation
+    from depcheck.core.model import ImportEvidence, SourceLocation
 
     class OldScanner(ImportScanner):
         def _scan_file_detailed(self, path, scope):
@@ -2235,7 +2235,7 @@ def test_release_metadata_entrypoints_and_http_identity_are_consistent() -> None
     from depcheck.security.osv_client import OSVClient
 
     metadata = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
-    assert metadata["scripts"]["depcheck"] == "depcheck.command:cli"
+    assert metadata["scripts"]["depcheck"] == "depcheck.cli.command:cli"
     assert metadata["license"] == "Apache-2.0"
     assert "Apache License" in (ROOT / "LICENSE").read_text()
     for name in ("plugin.json", ".codex-plugin/plugin.json"):
@@ -2365,7 +2365,7 @@ def test_package_import_change_invalidates_full_and_filtered_indexes(
 @pytest.mark.parametrize("query", ["inventory", "explanation"])
 def test_query_keeps_the_generation_checked_for_freshness(tmp_path, monkeypatch, query):
     import depcheck.indexing.indexer as indexer_module
-    from depcheck.profiling import capture_profile
+    from depcheck.diagnostics.profiling import capture_profile
 
     (tmp_path / "package.json").write_text('{"dependencies":{"dep":"*"}}')
     (tmp_path / "main.js").write_text('import value from "dep";\n')
@@ -2498,7 +2498,7 @@ def test_unsupported_yarn_lock_addition_invalidates_full_index(tmp_path):
 def test_filtered_queries_reuse_evidence_and_revalidate_ownership_changes(
     tmp_path, monkeypatch
 ):
-    from depcheck.engine import RepositoryScanner
+    from depcheck.core.engine import RepositoryScanner
 
     for name in ("one", "two"):
         project = tmp_path / name
@@ -2609,7 +2609,7 @@ def test_command_direct_collector_preserves_unused_and_does_not_execute(
     tmp_path, monkeypatch
 ):
 
-    from depcheck.model import MappingConfidence
+    from depcheck.core.model import MappingConfidence
 
     (tmp_path / "package.json").write_text(
         '{\n"devDependencies":{"vitest":"1.0.0","eslint":"9.0.0"},\n'
@@ -2991,18 +2991,22 @@ def test_stable_module_boundaries_have_actionable_counterexamples():
             "subprocess",
             "depcheck.security.osv_client",
         ),
-        "depcheck.engine": ("depcheck.command", "depcheck.agent", "depcheck.output"),
-        "depcheck.security.scanning": ("depcheck.engine", "depcheck.agent"),
-        "depcheck.compatibility.scanning": ("depcheck.engine", "depcheck.agent"),
+        "depcheck.core.engine": (
+            'depcheck.cli.command',
+            'depcheck.agent',
+            'depcheck.reporting.output',
+        ),
+        "depcheck.security.scanning": ("depcheck.core.engine", "depcheck.agent"),
+        "depcheck.compatibility.scanning": ("depcheck.core.engine", "depcheck.agent"),
         "depcheck.indexing.queries": (
             "depcheck.filesystem",
             "depcheck.agent",
-            "depcheck.engine",
+            "depcheck.core.engine",
         ),
-        "depcheck.compatibility.planning": ("depcheck.agent", "depcheck.command"),
+        "depcheck.compatibility.planning": ("depcheck.agent", "depcheck.cli.command"),
         "depcheck.reporting.policy": (
-            "depcheck.output",
-            "depcheck.command",
+            "depcheck.reporting.output",
+            "depcheck.cli.command",
             "depcheck.agent",
         ),
         "depcheck.evidence.input": (
@@ -3010,14 +3014,14 @@ def test_stable_module_boundaries_have_actionable_counterexamples():
             "depcheck.evidence.sbom",
             "depcheck.evidence.external",
             "depcheck.security.offline",
-            "depcheck.contracts",
+            "depcheck.reporting.contracts",
             "depcheck.evidence.export",
         ),
     }
     for path in (ROOT / "depcheck" / "ecosystems").rglob("*.py"):
         parts = path.relative_to(ROOT).with_suffix("").parts
         module = ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
-        rules[module] = ("depcheck.command", "depcheck.agent")
+        rules[module] = ("depcheck.cli.command", "depcheck.agent")
     graph = {}
     sources = {}
     for path in (ROOT / "depcheck").rglob("*.py"):
@@ -3481,7 +3485,7 @@ def test_skill_bundle_is_reproducible_complete_and_private_material_free(tmp_pat
         }
         assert expected <= set(names)
         assert {
-            "depcheck/contracts.py",
+            "depcheck/reporting/contracts.py",
             "depcheck/ecosystems/python/parsers/pyproject.py",
             "depcheck/filesystem/windows.py",
             ".github/readme/banner.svg",

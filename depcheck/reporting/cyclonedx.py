@@ -10,7 +10,7 @@ from urllib.parse import quote
 from uuid import uuid4
 
 from depcheck._version import __version__
-from depcheck.model import PackageIdentity, ScanResult
+from depcheck.core.model import PackageIdentity, ScanResult
 
 
 def build_cyclonedx(

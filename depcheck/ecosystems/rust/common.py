@@ -17,7 +17,7 @@ from semver import Version as SemVersion
 from depcheck.ecosystems.analysis import EvidenceAnalyzer
 from depcheck.ecosystems.static import StaticReadError, read_text
 from depcheck.filesystem.positions import SourcePositions
-from depcheck.model import Diagnostic, PackageRef, SourceLocation
+from depcheck.core.model import Diagnostic, PackageRef, SourceLocation
 
 _SECTIONS = {
     "dependencies": "runtime",

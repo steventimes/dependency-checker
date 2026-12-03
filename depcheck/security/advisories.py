@@ -18,7 +18,7 @@ from packaging.utils import canonicalize_name
 from packaging.version import Version
 from semver import Version as SemVersion
 
-from depcheck.model import Diagnostic
+from depcheck.core.model import Diagnostic
 
 from .maven import MavenVersion
 from .rubygems import RubyGemsVersion

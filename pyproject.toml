@@ -59,7 +59,7 @@ build-constraint-dependencies = ["setuptools==83.0.0"]
 constraint-dependencies = ["PyJWT>=2.15.0", "urllib3>=2.8.0"]
 
 [project.scripts]
-depcheck = "depcheck.command:cli"
+depcheck = "depcheck.cli.command:cli"
 depcheck-mcp = "depcheck.agent.mcp_server:cli"
 
 [tool.setuptools.packages.find]

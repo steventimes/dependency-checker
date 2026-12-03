@@ -18,7 +18,7 @@ from functools import wraps
 from pathlib import Path
 from typing import Any, Callable, NoReturn, ParamSpec, TypeVar
 
-from depcheck.profiling import count_work, measured
+from depcheck.diagnostics.profiling import count_work, measured
 
 
 class ProjectPathError(PermissionError):

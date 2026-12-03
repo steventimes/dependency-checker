@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from depcheck.agent import DependencyAgentService
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
 
 
 @pytest.fixture

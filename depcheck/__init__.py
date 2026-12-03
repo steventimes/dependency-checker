@@ -1,8 +1,8 @@
 """Canonical public API for depcheck."""
 
 from ._version import __version__
-from .engine import RepositoryScanner, RepositoryScanOptions
-from .model import (
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.model import (
     AnalysisReport,
     Capability,
     CapabilityState,

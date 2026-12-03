@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from html.parser import HTMLParser
 
 from depcheck.filesystem.positions import SourcePositions
-from depcheck.model import SourceLocation
+from depcheck.core.model import SourceLocation
 
 
 @dataclass(frozen=True, slots=True)

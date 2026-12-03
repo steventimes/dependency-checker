@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from depcheck.ecosystems.static import discover_files
-from depcheck.model import Diagnostic, EvidenceBundle, SourceLocation
+from depcheck.core.model import Diagnostic, EvidenceBundle, SourceLocation
 
 UNCOVERED_MANIFEST_NAMES = frozenset(
     {

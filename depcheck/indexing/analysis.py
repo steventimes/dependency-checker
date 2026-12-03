@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from depcheck.config import DepcheckConfig
+from depcheck.core.config import DepcheckConfig
 from depcheck.ecosystems.analysis import EvidenceAnalyzer
 from depcheck.ecosystems.coverage import repository_coverage
 from depcheck.ecosystems.preparation import prepare_bundle
@@ -16,8 +16,8 @@ from depcheck.ecosystems.python.collector import (
     filter_python_manifest,
 )
 from depcheck.ecosystems.python.manifest import is_requirements_file
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
-from depcheck.model import AnalysisReport, EvidenceBundle, ProjectUnit, ScanResult
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.model import AnalysisReport, EvidenceBundle, ProjectUnit, ScanResult
 
 from .store import IndexStore
 

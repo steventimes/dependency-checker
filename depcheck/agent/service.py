@@ -7,9 +7,9 @@ from typing import Any
 from packaging.utils import canonicalize_name
 
 from depcheck.compatibility.planning import DependencyUpdatePlanner
-from depcheck.config import load_project_config
+from depcheck.core.config import load_project_config
 from depcheck.ecosystems.python.calls import analyze_python_calls
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
 from depcheck.evidence.cmake import inspect_cmake_model
 from depcheck.evidence.compare import compare_inventories, compare_snapshots
 from depcheck.evidence.export import export_evidence
@@ -72,7 +72,7 @@ class DependencyAgentService:
         payload["index_path"] = project_relative_name(
             result.index_path, self.project_root
         )
-        from depcheck.contracts import backend_info
+        from depcheck.reporting.contracts import backend_info
 
         payload["backend"] = backend_info()
         payload["schema"] = "depcheck.agent.index-result.v1"
@@ -80,7 +80,7 @@ class DependencyAgentService:
 
     @repository_operation("self._io_root")
     def repository_context(self) -> dict[str, Any]:
-        from depcheck.contracts import backend_info
+        from depcheck.reporting.contracts import backend_info
 
         context = RepositoryIndex(self.project_root).context()
         context["backend"] = backend_info()

@@ -27,14 +27,10 @@ def main() -> None:
     check(find_spec("mcp") is None, "Run in a base-install environment without extras")
 
     from depcheck import RepositoryScanner, RepositoryScanOptions, ScanResult
-    from depcheck.output import (
-        PolicyEvaluation,
-        build_cyclonedx,
-        build_sarif,
-        evaluate_policy,
-        render_json,
-        render_text,
-    )
+    from depcheck.reporting.policy import PolicyEvaluation, evaluate_policy
+    from depcheck.reporting.cyclonedx import build_cyclonedx
+    from depcheck.reporting.sarif import build_sarif
+    from depcheck.reporting.output import render_json, render_text
 
     with TemporaryDirectory(prefix="depcheck-wheel-") as directory:
         root = Path(directory)

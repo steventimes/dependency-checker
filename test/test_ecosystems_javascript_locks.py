@@ -7,8 +7,8 @@ import pytest
 import yaml
 
 from depcheck.agent import DependencyAgentService
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
-from depcheck.output import build_cyclonedx
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.reporting.cyclonedx import build_cyclonedx
 
 
 @pytest.mark.parametrize(

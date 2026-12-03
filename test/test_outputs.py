@@ -9,8 +9,8 @@ import pytest
 from conftest import JsonResponse
 
 from depcheck.agent import DependencyAgentService
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
-from depcheck.model import (
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.model import (
     Capability,
     CapabilityState,
     DependencyDeclaration,
@@ -25,13 +25,10 @@ from depcheck.model import (
     SourceLocation,
     VersionConstraint,
 )
-from depcheck.output import (
-    build_cyclonedx,
-    build_sarif,
-    evaluate_policy,
-    render_json,
-    render_text,
-)
+from depcheck.reporting.cyclonedx import build_cyclonedx
+from depcheck.reporting.sarif import build_sarif
+from depcheck.reporting.policy import evaluate_policy
+from depcheck.reporting.output import render_json, render_text
 from depcheck.security.osv_client import OSVClient, OSVScanResult
 
 
@@ -2499,7 +2496,7 @@ def test_configured_python_indexes_do_not_implicitly_use_public_registry(tmp_pat
 def test_sarif_positions_use_portable_bases_and_preserve_notification_locations(
     monkeypatch,
 ):
-    from depcheck.model import Diagnostic
+    from depcheck.core.model import Diagnostic
 
     result = sample_result()
     result = replace(
@@ -2564,7 +2561,7 @@ def test_sarif_positions_use_portable_bases_and_preserve_notification_locations(
 
 
 def test_sarif_external_paths_do_not_become_same_named_repository_files():
-    from depcheck.model import Diagnostic
+    from depcheck.core.model import Diagnostic
 
     result = sample_result()
     first = Path("/external-one/requirements.txt")

@@ -96,7 +96,7 @@ def create_server(
     @server.tool(annotations=read_only)
     async def backend_info() -> dict[str, Any]:
         """Identify this running backend without reading repositories or caches."""
-        from depcheck.contracts import backend_info as identity
+        from depcheck.reporting.contracts import backend_info as identity
 
         return identity()
 

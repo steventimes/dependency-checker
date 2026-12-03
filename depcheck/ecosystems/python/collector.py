@@ -33,7 +33,7 @@ from depcheck.ecosystems.registry import EcosystemPack, ProviderContext
 from depcheck.ecosystems.static import discover_files, exclusions_for, read_text
 from depcheck.filesystem import raise_discovery_error, repository_operation
 from depcheck.filesystem.positions import SourcePositions
-from depcheck.model import (
+from depcheck.core.model import (
     Capability,
     DependencyDeclaration,
     Diagnostic,
@@ -51,7 +51,7 @@ from depcheck.model import (
     UsageEvidence,
     VersionConstraint,
 )
-from depcheck.profiling import measured
+from depcheck.diagnostics.profiling import measured
 
 DEFAULT_IMPORT_MAP: dict[str, str] = {
     "bs4": "beautifulsoup4",

@@ -173,17 +173,6 @@ class RequirementsUpdater:
                 raise ConcurrentModificationError(str(exc)) from exc
         return RequirementUpdate(path, dict(plan.updated), dict(plan.added))
 
-    def apply(
-        self,
-        file_path: Path,
-        updates: dict[str, str],
-        *,
-        add_missing: bool = False,
-    ) -> RequirementUpdate:
-        """Legacy convenience interface; still plan first and check for concurrent edits."""
-        plan = self.plan(file_path, updates, add_missing=add_missing)
-        return self.apply_plan(plan)
-
     @staticmethod
     def _check_hashed_updates(content: str, updates: dict[NormalizedName, str]) -> None:
         # Version changes invalidate hashes; reject them when offline previews cannot rehash.

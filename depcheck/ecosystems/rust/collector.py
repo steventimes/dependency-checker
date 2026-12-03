@@ -33,7 +33,7 @@ from depcheck.ecosystems.rust.workspace import (
 from depcheck.ecosystems.static import StaticReadError, discover_files, exclusions_for
 from depcheck.evidence.origins import redact_source
 from depcheck.filesystem import repository_operation
-from depcheck.model import (
+from depcheck.core.model import (
     Capability,
     CapabilityState,
     DependencyDeclaration,

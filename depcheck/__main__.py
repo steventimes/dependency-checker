@@ -1,4 +1,4 @@
-from depcheck.command import cli
+from depcheck.cli.command import cli
 
 if __name__ == "__main__":
     cli()

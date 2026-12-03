@@ -13,7 +13,7 @@ from depcheck.ecosystems.registry import (
     UsageMapper,
     UsageProvider,
 )
-from depcheck.model import (
+from depcheck.core.model import (
     Capability,
     DependencyDeclaration,
     EvidenceBundle,

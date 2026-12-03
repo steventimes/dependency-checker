@@ -12,7 +12,7 @@ from urllib.parse import quote, unquote, urlsplit, urlunsplit
 from semver import Version as SemVersion
 
 from depcheck.ecosystems.static import StaticReadError, read_text
-from depcheck.model import Diagnostic, PackageRef, SourceLocation
+from depcheck.core.model import Diagnostic, PackageRef, SourceLocation
 
 _PACKAGE = re.compile(r"(?:@[a-z0-9._~-]+/)?[a-z0-9._~-]+")
 

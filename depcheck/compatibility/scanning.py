@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from depcheck.compatibility.checker import CompatibilityChecker, CompatibilityReport
-from depcheck.model import (
+from depcheck.compatibility.checker import CompatibilityChecker
+from depcheck.compatibility.models import CompatibilityReport
+from depcheck.core.model import (
     AnalysisReport,
     Capability,
     CapabilityState,

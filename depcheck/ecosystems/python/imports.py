@@ -17,7 +17,12 @@ from depcheck.filesystem import (
     require_within_project,
 )
 from depcheck.filesystem.positions import SourcePositions, parse_python_ast
-from depcheck.model import Diagnostic, ImportEvidence, ImportScanResult, SourceLocation
+from depcheck.core.model import (
+    Diagnostic,
+    ImportEvidence,
+    ImportScanResult,
+    SourceLocation,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -236,10 +241,6 @@ class ImportScanner:
     def __init__(self, excluded_directories: Iterable[str] = ()) -> None:
         self.excluded_directories = tuple(excluded_directories)
 
-    def scan_directory(self, path: Path) -> set[str]:
-        """Legacy interface returning third-party top-level modules from all scopes."""
-        return {item.module for item in self.scan_detailed(path).imports}
-
     def discover_files(self, root: Path) -> tuple[Path, ...]:
         """Stable public file discovery boundary reused by incremental indexing."""
         return tuple(self._iter_python_files(Path(root)))
@@ -334,55 +335,6 @@ class ImportScanner:
             len(unique),
         )
         return ImportScanResult(tuple(unique), tuple(diagnostics), tuple(files))
-
-    def generate_dot(self, project_root: Path, output_file: Path):
-        """Generates a Graphviz .dot file for visualization."""
-        graph_data = self._scan_for_graph(project_root)
-        local_modules = self._get_local_modules(project_root)
-
-        try:
-            with open(output_file, "w", encoding="utf-8") as f:
-                f.write("digraph DepGraph {\n")
-                f.write("  rankdir=LR;\n")
-                f.write('  node [fontname="Helvetica"];\n')
-                f.write("  edge [fontsize=10];\n\n")
-                f.write("  // Styles\n")
-                f.write('  node [shape=box, style=filled, fillcolor="#E3F2FD"];\n')
-
-                for file_path, imports in graph_data.items():
-                    node_id = f"file_{file_path.replace('/', '_').replace('.', '_')}"
-                    f.write(f'  "{node_id}" [label="{file_path}"];\n')
-
-                    for imported in imports:
-                        imp_node = f"pkg_{imported}"
-                        if imported in local_modules:
-                            f.write(
-                                f'  "{imp_node}" [shape=ellipse, style=filled, '
-                                f'fillcolor="#FFF3E0", label="{imported}"];\n'
-                            )
-                            f.write(
-                                f'  "{node_id}" -> "{imp_node}" '
-                                f'[style=dashed, color="grey"];\n'
-                            )
-                        else:
-                            f.write(
-                                f'  "{imp_node}" [shape=ellipse, style=filled, '
-                                f'fillcolor="#E8F5E9", label="{imported}"];\n'
-                            )
-                            f.write(f'  "{node_id}" -> "{imp_node}" [color="black"];\n')
-
-                f.write("}\n")
-            logger.info(f"Dependency graph saved to {output_file}")
-        except (OSError, UnicodeError) as exc:
-            logger.error(f"Failed to write graph file: {exc}")
-            raise
-
-    def _scan_for_graph(self, root: Path) -> dict[str, set[str]]:
-        mapping: dict[str, set[str]] = {}
-        for file_path in self._iter_python_files(root):
-            rel_path = file_path.relative_to(root).as_posix()
-            mapping[rel_path] = self.scan_file_(file_path)
-        return mapping
 
     def _scan_file_detailed(
         self, path: Path, scope: str
@@ -576,19 +528,6 @@ class ImportScanner:
         ):
             return "test"
         return "runtime"
-
-    def scan_file_(self, path: Path) -> set[str]:
-        """Legacy graph interface returning third-party imports without filtering local modules."""
-        imports, diagnostics = self._scan_file_detailed(Path(path), "runtime")
-        for diagnostic in diagnostics:
-            logger.warning("Partial scan for %s: %s", path, diagnostic.message)
-        return {
-            item.module
-            for item in imports
-            if item.module not in sys.stdlib_module_names
-            and item.module != "__future__"
-        }
-
 
 def _sanitize_notebook_source(source: str) -> str:
     """Remove IPython magic and shell lines while preserving logical line numbers."""

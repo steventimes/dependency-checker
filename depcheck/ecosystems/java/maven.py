@@ -17,7 +17,7 @@ from depcheck.ecosystems.java.coordinates import (
 )
 from depcheck.ecosystems.java.coordinates import package_ref as _package_ref
 from depcheck.ecosystems.static import DEFAULT_MAX_BYTES, StaticReadError, read_text
-from depcheck.model import (
+from depcheck.core.model import (
     DependencyDeclaration,
     Diagnostic,
     ProjectUnit,

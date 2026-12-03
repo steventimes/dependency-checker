@@ -16,8 +16,8 @@ from hypothesis import strategies as st
 
 from depcheck.agent import DependencyAgentService, mcp_server
 from depcheck.agent.mcp_server import create_server
-from depcheck.command import main
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.cli.command import main
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
 from depcheck.security.advisories import match_affected_version
 from depcheck.security.offline import reevaluate_vulnerabilities
 from depcheck.security.osv_client import OSVClient
@@ -900,7 +900,7 @@ def test_cmake_model_input_boundaries_are_rejected_or_qualified(
 
 @pytest.mark.parametrize("kind", ["tool", "mapping"])
 def test_split_python_components_require_migrating_legacy_config_scope(tmp_path, kind):
-    from depcheck.config import ConfigurationError
+    from depcheck.core.config import ConfigurationError
     from depcheck.indexing import RepositoryIndex, RepositoryIndexer
 
     for name in ("a", "b"):
@@ -1458,7 +1458,7 @@ def test_snapshot_explicit_identity_is_portable(tmp_path, repository_id, compara
     "value", ['""', "42", '"bad\\nidentity"', '"' + "a" * 257 + '"']
 )
 def test_snapshot_identity_rejects_invalid_values(tmp_path, value):
-    from depcheck.config import ConfigurationError, load_project_config
+    from depcheck.core.config import ConfigurationError, load_project_config
 
     (tmp_path / ".depcheck.toml").write_text(f"repository-id = {value}\n")
     with pytest.raises(ConfigurationError):
@@ -1821,7 +1821,7 @@ def test_root_only_uv_workspace_keeps_index_capabilities_consistent(tmp_path):
 
 @pytest.mark.parametrize("value", ['["../escape"]', '["a", "a"]', '["missing"]'])
 def test_python_roots_reject_invalid_scopes(tmp_path, value):
-    from depcheck.config import ConfigurationError, load_project_config
+    from depcheck.core.config import ConfigurationError, load_project_config
 
     (tmp_path / ".depcheck.toml").write_text(f"python-roots = {value}\n")
     with pytest.raises(ConfigurationError):
@@ -3055,7 +3055,7 @@ def test_evidence_pages_bound_payload_and_keep_full_impact_counts(tmp_path):
 def test_scan_and_explain_reuse_work_without_accepting_changed_evidence(
     tmp_path, monkeypatch
 ):
-    from depcheck.profiling import capture_profile
+    from depcheck.diagnostics.profiling import capture_profile
 
     (tmp_path / "package.json").write_text('{"dependencies":{"lib":"1.0.0"}}')
     source = tmp_path / "app.js"
@@ -4086,7 +4086,7 @@ def test_packaged_contracts_validate_real_scans_and_reject_semantic_upgrades(
 
     from jsonschema import Draft202012Validator
 
-    from depcheck.contracts import output_schema, validate_scan_export
+    from depcheck.reporting.contracts import output_schema, validate_scan_export
 
     make_python_project(tmp_path)
     (tmp_path / "requirements.txt").write_text("requests==2.31.0\nunused-demo>=1\n")
@@ -4283,7 +4283,7 @@ def test_python_nested_calls_evaluate_arguments_once_per_visit(tmp_path):
 def test_backend_identity_works_without_repository_and_matches_mcp(
     tmp_path, capsys, monkeypatch
 ):
-    from depcheck.contracts import backend_info
+    from depcheck.reporting.contracts import backend_info
 
     monkeypatch.chdir(tmp_path)
     assert main(["runtime"]) == 0

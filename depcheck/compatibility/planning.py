@@ -12,11 +12,11 @@ from depcheck.compatibility.safe_updater import (
     RequirementsUpdater,
     RequirementUpdatePlan,
 )
-from depcheck.config import load_project_config
+from depcheck.core.config import load_project_config
 from depcheck.ecosystems import EcosystemRegistry, create_default_registry
 from depcheck.ecosystems.python.manifest import PythonManifestCollector
 from depcheck.ecosystems.static import is_excluded
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
 from depcheck.filesystem import project_relative_name, require_within_project
 
 

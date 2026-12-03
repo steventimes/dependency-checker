@@ -7,7 +7,7 @@ from typing import Any
 
 from packaging.specifiers import SpecifierSet
 
-from depcheck.model import Diagnostic
+from depcheck.core.model import Diagnostic
 
 
 @dataclass(frozen=True)

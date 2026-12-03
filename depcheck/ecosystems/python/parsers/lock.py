@@ -14,7 +14,7 @@ from depcheck.ecosystems.python.parsers import BaseDependencyParser
 from depcheck.evidence.input import parse_evidence_json
 from depcheck.evidence.origins import PipenvSources, python_origin, redact_source
 from depcheck.filesystem.positions import SourcePositions
-from depcheck.model import (
+from depcheck.core.model import (
     Diagnostic,
     ManifestParseResult,
     PythonRequirement,

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from urllib.parse import quote
 
-from depcheck.model import PackageRef
+from depcheck.core.model import PackageRef
 
 _PROPERTY = re.compile(r"\$\{([^}]+)\}")
 

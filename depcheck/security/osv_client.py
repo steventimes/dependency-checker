@@ -13,8 +13,8 @@ import requests  # type: ignore[import-untyped]
 
 from depcheck._version import USER_AGENT
 from depcheck.evidence.input import parse_evidence_json
-from depcheck.model import Diagnostic
-from depcheck.profiling import count_work, measured
+from depcheck.core.model import Diagnostic
+from depcheck.diagnostics.profiling import count_work, measured
 
 from .advisories import (
     advisory_timestamp as _timestamp,

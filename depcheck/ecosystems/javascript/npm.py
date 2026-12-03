@@ -14,7 +14,7 @@ from depcheck.ecosystems.javascript.packages import (
 from depcheck.ecosystems.javascript.packages import package_ref as _package_ref
 from depcheck.ecosystems.static import StaticReadError, read_json
 from depcheck.filesystem.positions import SourcePositions
-from depcheck.model import (
+from depcheck.core.model import (
     DependencyDeclaration,
     Diagnostic,
     ProjectUnit,

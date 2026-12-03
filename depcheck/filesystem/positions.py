@@ -19,8 +19,8 @@ from tomlkit.exceptions import TOMLKitError
 from tomlkit.items import Array, InlineTable, Table
 from tomlkit.parser import Parser
 
-from depcheck.model import SourceLocation
-from depcheck.profiling import count_work, measured
+from depcheck.core.model import SourceLocation
+from depcheck.diagnostics.profiling import count_work, measured
 
 SourceKey = tuple[str | int, ...]
 _TOML_CACHE_MAX_CHARACTERS = 256 * 1024

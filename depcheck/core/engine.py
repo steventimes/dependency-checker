@@ -9,7 +9,7 @@ from typing import Any
 
 from depcheck.compatibility.checker import CompatibilityChecker
 from depcheck.compatibility.scanning import analyze_compatibility
-from depcheck.config import DepcheckConfig, load_project_config
+from depcheck.core.config import DepcheckConfig, load_project_config
 from depcheck.ecosystems import (
     EcosystemRegistry,
     ProviderContext,
@@ -19,7 +19,7 @@ from depcheck.ecosystems.coverage import repository_coverage
 from depcheck.ecosystems.preparation import analyze_bundle, without_ignored
 from depcheck.filesystem import repository_operation
 from depcheck.filesystem.positions import toml_position_scope
-from depcheck.model import (
+from depcheck.core.model import (
     ANALYSIS_REVISION,
     AnalysisReport,
     Capability,
@@ -30,7 +30,7 @@ from depcheck.model import (
     ProjectUnit,
     ScanResult,
 )
-from depcheck.profiling import measured
+from depcheck.diagnostics.profiling import measured
 from depcheck.security.osv_client import OSVClient
 from depcheck.security.scanning import scan_security
 
@@ -174,7 +174,7 @@ class RepositoryScanner:
                 tuple(bundles),
                 reports,
             )
-        from depcheck.contracts import backend_info
+        from depcheck.reporting.contracts import backend_info
 
         compatibility_metadata: dict[str, Any] = {}
         compatibility_capability: Capability | None = None

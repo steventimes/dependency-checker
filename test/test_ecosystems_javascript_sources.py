@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 import yaml
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
-from depcheck.model import MappingConfidence
-from depcheck.output import build_cyclonedx
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.model import MappingConfidence
+from depcheck.reporting.cyclonedx import build_cyclonedx
 
 
 def test_tsconfig_records_type_plugin_and_inherited_configuration_usage(tmp_path):

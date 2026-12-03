@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from depcheck.config import DepcheckConfig, load_project_config
+from depcheck.core.config import DepcheckConfig, load_project_config
 from depcheck.ecosystems import create_default_registry
 from depcheck.ecosystems.python.collector import (
     _uv_workspace_root,
@@ -17,16 +17,16 @@ from depcheck.ecosystems.python.collector import (
 from depcheck.ecosystems.python.imports import ImportScanner
 from depcheck.ecosystems.python.manifest import PythonManifestCollector
 from depcheck.ecosystems.python.script import inline_script_files
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
 from depcheck.filesystem import (
     default_index_path,
     external_path_executable,
     repository_operation,
 )
 from depcheck.indexing.models import evidence_metadata
-from depcheck.model import ANALYSIS_REVISION as ANALYSIS_REVISION
-from depcheck.model import ScanResult
-from depcheck.profiling import measured
+from depcheck.core.model import ANALYSIS_REVISION as ANALYSIS_REVISION
+from depcheck.core.model import ScanResult
+from depcheck.diagnostics.profiling import measured
 
 from .analysis import _report_from_scan, analyze_cached_evidence
 from .fingerprints import (

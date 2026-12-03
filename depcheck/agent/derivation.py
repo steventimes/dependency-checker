@@ -6,7 +6,7 @@ import hashlib
 import json
 from typing import Any
 
-from depcheck.model import ANALYSIS_REVISION
+from depcheck.core.model import ANALYSIS_REVISION
 
 
 def explain_derivation(record: dict[str, Any]) -> dict[str, Any]:

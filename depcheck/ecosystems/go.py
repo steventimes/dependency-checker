@@ -16,7 +16,7 @@ from depcheck.ecosystems.static import (
     read_text,
 )
 from depcheck.filesystem import DEFAULT_MAX_BYTES, repository_operation
-from depcheck.model import (
+from depcheck.core.model import (
     Capability,
     DependencyDeclaration,
     Diagnostic,

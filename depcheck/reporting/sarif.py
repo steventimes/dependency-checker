@@ -11,7 +11,7 @@ from typing import Any
 from urllib.parse import quote
 
 from depcheck._version import __version__
-from depcheck.model import Finding, ScanResult, SourceLocation
+from depcheck.core.model import Finding, ScanResult, SourceLocation
 
 
 def build_sarif(result: ScanResult) -> dict[str, Any]:

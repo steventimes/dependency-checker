@@ -8,10 +8,10 @@ from typing import Any
 
 from packaging.utils import canonicalize_name
 
-from depcheck.config import ToolUsageDefinition
+from depcheck.core.config import ToolUsageDefinition
 from depcheck.ecosystems.configuration.commands import apply_command_usage
 from depcheck.ecosystems.configuration.tools import apply_tool_config_usage
-from depcheck.model import (
+from depcheck.core.model import (
     AnalysisReport,
     Diagnostic,
     EvidenceBundle,

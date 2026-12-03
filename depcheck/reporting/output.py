@@ -5,12 +5,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from depcheck.model import ScanResult
-from depcheck.reporting.cyclonedx import build_cyclonedx as build_cyclonedx
-from depcheck.reporting.policy import PolicyEvaluation as PolicyEvaluation
-from depcheck.reporting.policy import evaluate_policy as evaluate_policy
-from depcheck.reporting.policy import load_policy as load_policy
-from depcheck.reporting.sarif import build_sarif as build_sarif
+from depcheck.core.model import ScanResult
 
 
 def render_json(result: ScanResult) -> str:

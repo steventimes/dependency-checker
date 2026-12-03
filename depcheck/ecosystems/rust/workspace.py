@@ -15,7 +15,7 @@ from depcheck.ecosystems.rust.common import (
     _local_path,
     _table,
 )
-from depcheck.model import Diagnostic
+from depcheck.core.model import Diagnostic
 
 
 def _workspace_for(

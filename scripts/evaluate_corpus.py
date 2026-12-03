@@ -15,10 +15,10 @@ from packaging.utils import canonicalize_name
 from packaging.markers import Marker
 
 from depcheck.agent.service import DependencyAgentService
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
 from depcheck.indexing import RepositoryIndex, RepositoryIndexer
-from depcheck.model import ProjectUnit, ResolvedDependency, ScanResult
-from depcheck.output import build_cyclonedx
+from depcheck.core.model import ProjectUnit, ResolvedDependency, ScanResult
+from depcheck.reporting.cyclonedx import build_cyclonedx
 from depcheck.security.advisories import match_affected_version, parse_advisory
 
 

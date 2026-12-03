@@ -1,37 +1,18 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from pathlib import Path
 
 from packaging.markers import default_environment
-from packaging.requirements import InvalidRequirement
-from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
 
 from depcheck.compatibility.pypi_client import ReleaseMetadata
 from depcheck.ecosystems.coverage import is_pylock_file
-from depcheck.model import (
+from depcheck.core.model import (
     Diagnostic,
     ManifestParseResult,
-    PythonRequirement,
-    SourceLocation,
 )
 
-from .models import (
-    CompatibilityConflict as CompatibilityConflict,
-)
-from .models import (
-    CompatibilityGap as CompatibilityGap,
-)
-from .models import (
-    CompatibilityReport as CompatibilityReport,
-)
-from .models import (
-    PythonCompatibilityConflict as PythonCompatibilityConflict,
-)
-from .models import (
-    RequirementConstraint as RequirementConstraint,
-)
+from .models import CompatibilityReport
 from .pypi_client import PyPIClient
 from .resolver import resolve_manifest
 
@@ -43,44 +24,6 @@ class CompatibilityChecker:
 
     def __init__(self, client: PyPIClient | None = None) -> None:
         self.client = client or PyPIClient()
-
-    def check(self, declared_deps: dict[str, str | None]) -> CompatibilityReport:
-        """Convert legacy dictionary input to declarations, then call check_detailed."""
-        declarations: list[PythonRequirement] = []
-        for raw_name, raw_specifier in declared_deps.items():
-            specifier = str(raw_specifier or "").strip()
-            if specifier and specifier[0].isdigit():
-                specifier = f"=={specifier}"
-            try:
-                declarations.append(
-                    PythonRequirement.from_requirement(
-                        f"{raw_name}{specifier}",
-                        source=SourceLocation(Path("<legacy-api>")),
-                    )
-                )
-            except InvalidRequirement as exc:
-                raise ValueError(
-                    f"invalid declared dependency {raw_name!r}: {raw_specifier!r}"
-                ) from exc
-        return self.check_detailed(
-            ManifestParseResult(declarations=tuple(declarations))
-        )
-
-    def suggest_updates(
-        self,
-        declared_deps: dict[str, str | None],
-        constraints_only: bool = True,
-    ) -> dict[str, str]:
-        """Return version suggestions, limited to directly declared packages by default."""
-        suggestions = self.check(declared_deps).suggestions
-        if not constraints_only:
-            return suggestions
-        declared = {str(canonicalize_name(name)) for name in declared_deps}
-        return {
-            package: spec
-            for package, spec in suggestions.items()
-            if package in declared
-        }
 
     def check_detailed(
         self,
@@ -186,13 +129,3 @@ class CompatibilityChecker:
             environment["python_version"] = f"{parsed.major}.{parsed.minor}"
             environment["python_full_version"] = str(parsed)
         return environment
-
-    @staticmethod
-    def _extract_exact_version(specifier: str | None) -> str | None:
-        """Retain the legacy helper for existing integrations during migration."""
-        if not specifier:
-            return None
-        value = specifier.strip()
-        if value.startswith("==") and "," not in value and "*" not in value:
-            return value[2:]
-        return None

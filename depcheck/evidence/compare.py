@@ -12,7 +12,7 @@ from packaging.utils import canonicalize_name
 
 from depcheck.evidence.input import parse_evidence_json as parse_evidence_json
 from depcheck.evidence.input import read_evidence_json as read_evidence_json
-from depcheck.model import ANALYSIS_REVISION
+from depcheck.core.model import ANALYSIS_REVISION
 from depcheck.security.offline import inventory_identities
 
 

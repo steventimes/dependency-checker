@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -15,9 +14,7 @@ from packaging.utils import NormalizedName, canonicalize_name
 from depcheck._version import USER_AGENT
 from depcheck.compatibility.models import append_diagnostic
 from depcheck.evidence.input import parse_evidence_json
-from depcheck.model import Diagnostic
-
-logger = logging.getLogger(__name__)
+from depcheck.core.model import Diagnostic
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,7 +49,6 @@ class PyPIClient:
         self.max_attempts = max(1, max_attempts)
         self.sleep = sleep
         self._metadata_cache: dict[str, dict[str, Any]] = {}
-        self._versions_cache: dict[str, list[str]] = {}
 
     def fetch_metadata(
         self, package: str, version: str | None = None
@@ -110,37 +106,6 @@ class PyPIClient:
                 message=f"PyPI 请求在 {self.max_attempts} 次尝试后失败：{last_error}",
             ),
         )
-
-    def get_metadata(self, package: str, version: str | None = None) -> dict | None:
-        """Legacy interface; new callers should read diagnostics from fetch_metadata."""
-        result = self.fetch_metadata(package, version)
-        if result.diagnostic is not None:
-            logger.warning(result.diagnostic.message)
-        return result.data
-
-    def get_versions(self, package: str) -> list[str]:
-        normalized = str(canonicalize_name(package))
-        if normalized in self._versions_cache:
-            return self._versions_cache[normalized]
-
-        data = self.get_metadata(normalized)
-        if not data:
-            return []
-
-        releases = data.get("releases", {})
-        versions: list[str] = []
-        if isinstance(releases, dict):
-            for version, files in releases.items():
-                if not isinstance(files, list) or not files:
-                    continue
-                # A release is an upgrade candidate only if at least one file is not yanked.
-                if any(
-                    isinstance(item, dict) and not item.get("yanked", False)
-                    for item in files
-                ):
-                    versions.append(str(version))
-        self._versions_cache[normalized] = versions
-        return versions
 
     @staticmethod
     def _build_url(package: str, version: str | None = None) -> str:

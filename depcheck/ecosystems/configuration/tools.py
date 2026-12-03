@@ -26,7 +26,7 @@ from depcheck.ecosystems.static import (
     read_text,
 )
 from depcheck.filesystem.positions import SourcePositions
-from depcheck.model import (
+from depcheck.core.model import (
     Capability,
     CapabilityState,
     Diagnostic,

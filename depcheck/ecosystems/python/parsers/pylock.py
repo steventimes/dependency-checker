@@ -16,7 +16,7 @@ from packaging.version import InvalidVersion, Version
 from depcheck.ecosystems.python.parsers.lock import LockfileParser
 from depcheck.evidence.origins import python_origin, redact_source
 from depcheck.filesystem.positions import SourcePositions
-from depcheck.model import Diagnostic, PythonRequirement, SourceLocation
+from depcheck.core.model import Diagnostic, PythonRequirement, SourceLocation
 
 _MAX_PACKAGES = 20_000
 _MAX_DETAILS = 1_048_576

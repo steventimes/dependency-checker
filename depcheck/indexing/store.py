@@ -22,7 +22,7 @@ from depcheck.filesystem import (
 )
 from depcheck.indexing import queries
 from depcheck.indexing.models import INDEX_SCHEMA
-from depcheck.model import (
+from depcheck.core.model import (
     AnalysisReport,
     Diagnostic,
     EvidenceBundle,
@@ -33,7 +33,7 @@ from depcheck.model import (
     ResolvedDependencyLink,
     SourceLocation,
 )
-from depcheck.profiling import count_work, measured
+from depcheck.diagnostics.profiling import count_work, measured
 
 MAX_CACHE_VM_STEPS = 50_000_000
 

@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 import pytest
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
-from depcheck.model import MappingConfidence
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.model import MappingConfidence
 
 
 @pytest.mark.parametrize("ecosystem", ["npm", "Maven"])
@@ -97,7 +97,7 @@ def test_small_manifest_expansion_is_bounded(tmp_path):
 
 
 def test_tool_usage_preserves_inventory_and_unused_candidates(tmp_path: Path) -> None:
-    from depcheck.config import load_project_config
+    from depcheck.core.config import load_project_config
 
     (tmp_path / "requirements.txt").write_text("ruff==0.11.0\nrequests==2.31.0\n")
     (tmp_path / ".depcheck.toml").write_text(

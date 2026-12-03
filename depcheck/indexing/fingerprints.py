@@ -8,7 +8,7 @@ import os
 from dataclasses import asdict
 from pathlib import Path
 
-from depcheck.config import DepcheckConfig, load_project_config
+from depcheck.core.config import DepcheckConfig, load_project_config
 from depcheck.ecosystems.configuration.commands import discover_command_files
 from depcheck.ecosystems.configuration.tools import discover_tool_config_files
 from depcheck.ecosystems.coverage import uncovered_manifest_files
@@ -27,8 +27,8 @@ from depcheck.filesystem import (
     require_within_project,
     raise_discovery_error,
 )
-from depcheck.model import ANALYSIS_REVISION, EvidenceBundle
-from depcheck.profiling import measured
+from depcheck.core.model import ANALYSIS_REVISION, EvidenceBundle
+from depcheck.diagnostics.profiling import measured
 
 _ECOSYSTEM_MANIFEST_NAMES = frozenset(
     {

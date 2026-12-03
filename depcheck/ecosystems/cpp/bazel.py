@@ -19,7 +19,7 @@ from depcheck.ecosystems.static import (
 )
 from depcheck.filesystem import repository_operation
 from depcheck.filesystem.positions import SourcePositions, parse_python_ast
-from depcheck.model import (
+from depcheck.core.model import (
     Capability,
     CapabilityState,
     DependencyDeclaration,

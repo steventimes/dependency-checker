@@ -39,7 +39,7 @@ Report local checks, remote CI and published artifacts separately.
 - Resolve helper executables outside the audited repository. Keep metadata
   subprocesses non-interactive with `stdin=subprocess.DEVNULL`.
 - Evidence semantics changes require an `analysis_revision` update in
-  `depcheck/model.py`. Table changes require an index schema/rebuild decision in
+  `depcheck/core/model.py`. Table changes require an index schema/rebuild decision in
   `depcheck/indexing/models.py` and `store.py`. Pure internal refactors retain
   the current revision and schema when their evidence is unchanged.
 - Keep backend version markers consistent in `pyproject.toml`,
@@ -63,7 +63,7 @@ Report local checks, remote CI and published artifacts separately.
 
 Use the [architecture map](README.md#architecture) when changing shared code.
 
-- `engine.py` coordinates discovery, collection and optional stages. Security
+- `core/engine.py` coordinates discovery, collection and optional stages. Security
   and compatibility scan projections live in their respective `scanning.py`
   modules. Clients are selected by the scanner and passed into those stages.
 - `agent/service.py` is the common CLI/MCP application interface. Keep root
@@ -72,7 +72,7 @@ Use the [architecture map](README.md#architecture) when changing shared code.
 - `indexing/store.py` owns connections, staging, transactions and publication.
   `indexing/queries.py` reads from an existing connection and does not open or
   commit databases. Keep input freshness and transaction checks in the indexer.
-- `output.py` retains text/JSON rendering and compatible public imports. SARIF,
+- `reporting/output.py` owns text/JSON rendering. SARIF,
   CycloneDX and exemption policy have separate modules under `reporting/`.
   Report projections must preserve captured evidence and must not reopen source paths.
 - `evidence/input.py` owns shared bounded input mechanics. Format inspectors
@@ -82,9 +82,9 @@ Use the [architecture map](README.md#architecture) when changing shared code.
   layers, dynamic dispatch frameworks or duplicated validation rules.
 - Keep ecosystem collectors and parsers in their language packages. Shared
   command/configuration readers live in `ecosystems/configuration/`; bounded
-  file access and source positions live in `filesystem/`. The top-level package
-  and `output.py` are supported Python entry points; other module paths are
-  internal. Do not keep forwarding files for retired internal paths.
+  file access and source positions live in `filesystem/`. The top-level package is the public Python entry point; CLI code lives in
+  `cli/`, scan coordination and models in `core/`, and outputs in `reporting/`.
+  Other module paths are internal. Do not keep forwarding files for retired internal paths.
 
 ## Remaining analysis priorities
 

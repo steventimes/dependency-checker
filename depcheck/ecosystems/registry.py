@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
-from depcheck.model import (
+from depcheck.core.model import (
     DependencyDeclaration,
     EvidenceBundle,
     ProjectUnit,

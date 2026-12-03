@@ -11,7 +11,7 @@ from packaging.requirements import InvalidRequirement
 from depcheck.ecosystems.python.parsers import BaseDependencyParser
 from depcheck.evidence.origins import python_origin, redact_source
 from depcheck.filesystem import ProjectPathError, read_text, require_within_project
-from depcheck.model import (
+from depcheck.core.model import (
     Diagnostic,
     ManifestParseResult,
     PythonRequirement,

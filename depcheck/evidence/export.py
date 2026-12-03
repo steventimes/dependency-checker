@@ -7,10 +7,10 @@ from pathlib import Path
 from typing import Any
 
 from depcheck._version import __version__
-from depcheck.contracts import validate_scan_export
+from depcheck.reporting.contracts import validate_scan_export
 from depcheck.evidence.input import read_evidence_json
 from depcheck.filesystem import read_bytes, require_within_project
-from depcheck.model import ANALYSIS_REVISION
+from depcheck.core.model import ANALYSIS_REVISION
 
 
 def export_evidence(

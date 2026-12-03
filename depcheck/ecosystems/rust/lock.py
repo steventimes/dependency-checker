@@ -26,7 +26,7 @@ from depcheck.ecosystems.rust.overrides import (
 )
 from depcheck.ecosystems.static import StaticReadError
 from depcheck.evidence.origins import redact_source
-from depcheck.model import (
+from depcheck.core.model import (
     DependencyDeclaration,
     Diagnostic,
     ProjectUnit,

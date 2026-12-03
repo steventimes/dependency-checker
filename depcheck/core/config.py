@@ -9,7 +9,7 @@ from typing import Any
 from packaging.utils import canonicalize_name
 
 from depcheck.filesystem import read_bytes, repository_operation, require_within_project
-from depcheck.model import ProjectUnit
+from depcheck.core.model import ProjectUnit
 from depcheck.reporting.policy import VALID_FAIL_ON
 
 

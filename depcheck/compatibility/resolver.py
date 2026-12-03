@@ -21,7 +21,7 @@ from resolvelib import AbstractProvider, BaseReporter, Resolver
 from resolvelib.resolvers import ResolutionImpossible, ResolutionTooDeep
 
 from depcheck.compatibility.pypi_client import ReleaseMetadata
-from depcheck.model import Diagnostic, ManifestParseResult, PythonRequirement
+from depcheck.core.model import Diagnostic, ManifestParseResult, PythonRequirement
 
 from .models import (
     CompatibilityConflict,

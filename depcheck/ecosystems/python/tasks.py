@@ -9,7 +9,7 @@ from typing import Any
 from packaging.requirements import InvalidRequirement
 
 from depcheck.filesystem.positions import SourceKey, SourcePositions
-from depcheck.model import Diagnostic, PythonRequirement, SourceLocation
+from depcheck.core.model import Diagnostic, PythonRequirement, SourceLocation
 
 _MAX_ITEMS = 4096
 _MAX_ENVIRONMENTS = 128

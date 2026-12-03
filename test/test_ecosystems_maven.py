@@ -10,8 +10,8 @@ import pytest
 from depcheck.agent import DependencyAgentService
 from depcheck.ecosystems.java.collector import create_maven_pack
 from depcheck.ecosystems.registry import ProviderContext
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
-from depcheck.output import build_cyclonedx
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.reporting.cyclonedx import build_cyclonedx
 
 
 @pytest.mark.parametrize(

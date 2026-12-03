@@ -8,11 +8,8 @@ from types import SimpleNamespace
 import pytest
 from conftest import JsonResponse
 
-from depcheck.compatibility.checker import (
-    CompatibilityChecker,
-    CompatibilityConflict,
-    CompatibilityReport,
-)
+from depcheck.compatibility.checker import CompatibilityChecker
+from depcheck.compatibility.models import CompatibilityConflict, CompatibilityReport
 from depcheck.compatibility.pypi_client import PyPIFetchResult
 from depcheck.compatibility.pyproject_updater import PyprojectUpdater
 from depcheck.ecosystems.analysis import EvidenceAnalyzer
@@ -20,14 +17,15 @@ from depcheck.ecosystems.python.parsers.lock import LockfileParser
 from depcheck.ecosystems.python.parsers.pipfile import PipfileParser
 from depcheck.ecosystems.python.parsers.pyproject import PyProjectParser
 from depcheck.ecosystems.python.parsers.setup import SetupCfgParser, SetupPyParser
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
-from depcheck.model import (
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.model import (
     AnalysisReport,
     Capability,
     CapabilityState,
     DependencyDeclaration,
     EvidenceBundle,
     Finding,
+    ManifestParseResult,
     MappingConfidence,
     PackageIdentity,
     PackageRef,
@@ -1266,7 +1264,7 @@ def test_python_manifest_collection_preserves_same_line_occurrences(tmp_path):
     parsed = PythonManifestCollector(tmp_path).collect()
     assert len(parsed.declarations) == 2
     assert parsed.declarations[0].source.column != parsed.declarations[1].source.column
-    from depcheck.engine import RepositoryScanner, RepositoryScanOptions
+    from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
 
     result = RepositoryScanner().scan(
         tmp_path, RepositoryScanOptions(security=False, compatibility=False)
@@ -1614,7 +1612,7 @@ def test_requirements_include_keeps_direct_and_constraint_contexts(
     from depcheck.ecosystems.python import manifest as manifests
     from depcheck.ecosystems.python.parsers import requirements as requirements_module
     from depcheck.ecosystems.python.parsers.requirements import RequirementParser
-    from depcheck.output import build_cyclonedx
+    from depcheck.reporting.cyclonedx import build_cyclonedx
 
     manifest = tmp_path / "requirements.txt"
     manifest.write_text("-r requirements/dev.txt\n")
@@ -3087,7 +3085,7 @@ def test_invalid_compatibility_metadata_is_incomplete(
 @pytest.mark.parametrize("target", ["3.11", "3.15"])
 def test_python315_target_keeps_independent_lock_markers(target):
     from depcheck.ecosystems.python.collector import filter_python_manifest
-    from depcheck.model import ManifestParseResult
+    from depcheck.core.model import ManifestParseResult
 
     source = SourceLocation(Path("requirements.txt"))
     direct = PythonRequirement.from_requirement(
@@ -3195,7 +3193,7 @@ def test_python315_target_preserves_transitive_lock_security_and_index(
 
 def test_python_full_version_marker_uses_requested_target() -> None:
     from depcheck.ecosystems.python.collector import filter_python_manifest
-    from depcheck.model import ManifestParseResult
+    from depcheck.core.model import ManifestParseResult
 
     requirement = PythonRequirement.from_requirement(
         'demo==1; python_full_version == "3.10.7"',
@@ -3224,15 +3222,54 @@ def test_compatibility_backtracks_and_retains_proven_pinned_conflicts() -> None:
             )
 
     checker = CompatibilityChecker(PyPI())
-    report = checker.check({"alpha": ">=1", "beta": "==1.0"})
+    report = checker.check_detailed(
+        ManifestParseResult(
+            declarations=(
+                PythonRequirement.from_requirement(
+                    'alpha>=1',
+                    source=SourceLocation(Path("requirements.txt")),
+                ),
+                PythonRequirement.from_requirement(
+                    'beta==1.0',
+                    source=SourceLocation(Path("requirements.txt")),
+                ),
+            ),
+        ),
+    )
     assert report.complete
     assert not report.conflicts
     assert report.resolution_status == "resolved"
     assert report.selected_versions == {"alpha": "1.0", "beta": "1.0"}
-    compatible = checker.check({"alpha": "==1.0", "beta": "==1.0"})
+    compatible = checker.check_detailed(
+        ManifestParseResult(
+            declarations=(
+                PythonRequirement.from_requirement(
+                    'alpha==1.0',
+                    source=SourceLocation(Path("requirements.txt")),
+                ),
+                PythonRequirement.from_requirement(
+                    'beta==1.0',
+                    source=SourceLocation(Path("requirements.txt")),
+                ),
+            ),
+        ),
+    )
     assert compatible.complete
     assert not compatible.conflicts
-    pinned_conflict = checker.check({"alpha": "==2.0", "beta": "==1.0"})
+    pinned_conflict = checker.check_detailed(
+        ManifestParseResult(
+            declarations=(
+                PythonRequirement.from_requirement(
+                    'alpha==2.0',
+                    source=SourceLocation(Path("requirements.txt")),
+                ),
+                PythonRequirement.from_requirement(
+                    'beta==1.0',
+                    source=SourceLocation(Path("requirements.txt")),
+                ),
+            ),
+        ),
+    )
     assert pinned_conflict.complete
     assert pinned_conflict.conflicts
 
@@ -3532,7 +3569,7 @@ def test_notebook_columns_keep_cell_context_and_sarif_qualifies_virtual_regions(
     import json
 
     from depcheck.ecosystems.python.imports import ImportScanner
-    from depcheck.output import build_sarif
+    from depcheck.reporting.sarif import build_sarif
 
     payload = {
         "cells": [
@@ -3626,7 +3663,7 @@ def test_metadata_resolver_backtracks_python_extras_and_prunes_rejected_branches
             "orphan": {"1": {"requires_dist": []}},
         }
     )
-    from depcheck.model import ManifestParseResult
+    from depcheck.core.model import ManifestParseResult
 
     manifest = ManifestParseResult(
         declarations=tuple(
@@ -3646,7 +3683,7 @@ def test_metadata_resolver_backtracks_python_extras_and_prunes_rejected_branches
 
 
 def test_metadata_resolver_context_selection_does_not_merge_unselected_groups():
-    from depcheck.model import ManifestParseResult
+    from depcheck.core.model import ManifestParseResult
 
     client = _ResolutionMetadata({"demo": {"1": {}, "2": {}}})
     manifest = ManifestParseResult(
@@ -3676,14 +3713,23 @@ def test_metadata_resolver_unknown_and_budget_do_not_become_unsatisfiable(monkey
 
     client = _ResolutionMetadata({"demo": {"1": {}}})
     monkeypatch.setattr(_Provider, "MAX_REQUESTS", 1)
-    report = CompatibilityChecker(client).check({"demo": ">=1"})
+    report = CompatibilityChecker(client).check_detailed(
+        ManifestParseResult(
+            declarations=(
+                PythonRequirement.from_requirement(
+                    'demo>=1',
+                    source=SourceLocation(Path("requirements.txt")),
+                ),
+            ),
+        ),
+    )
     assert not report.complete and report.resolution_status == "incomplete"
     assert not report.selected_versions and not report.conflicts
     assert any(d.code == "compatibility.metadata-budget" for d in report.diagnostics)
 
 
 def test_metadata_resolver_blocks_private_homonyms_reached_transitively():
-    from depcheck.model import ManifestParseResult
+    from depcheck.core.model import ManifestParseResult
 
     client = _ResolutionMetadata({"parent": {"1": {"requires_dist": ["secret>=1"]}}})
     manifest = ManifestParseResult(
@@ -3704,7 +3750,7 @@ def test_metadata_resolver_blocks_private_homonyms_reached_transitively():
 
 
 def test_metadata_resolver_lock_suggestions_use_a_consistent_relaxed_graph():
-    from depcheck.model import ManifestParseResult
+    from depcheck.core.model import ManifestParseResult
 
     client = _ResolutionMetadata(
         {
@@ -3744,7 +3790,16 @@ def test_metadata_resolver_uses_pep440_prerelease_opt_in(specifier, selected):
     client = _ResolutionMetadata(
         {"demo": {"1.0": {}, "2.0a1": {}, "2.0b1": {}, "2.0rc1": {}}}
     )
-    report = CompatibilityChecker(client).check({"demo": specifier})
+    report = CompatibilityChecker(client).check_detailed(
+        ManifestParseResult(
+            declarations=(
+                PythonRequirement.from_requirement(
+                    'demo' + specifier,
+                    source=SourceLocation(Path("requirements.txt")),
+                ),
+            ),
+        ),
+    )
     assert report.resolution_status == "resolved"
     assert report.selected_versions == {"demo": selected}
 
@@ -3766,8 +3821,7 @@ def test_metadata_resolver_extras_keep_base_constraints_and_backtrack(pinned):
             "abandoned": {"1": {}},
         }
     )
-    report = CompatibilityChecker(client).check(
-        {"app[fast]": "==2" if pinned else ">=1", "support": "==2"}
+    report = CompatibilityChecker(client).check_detailed(ManifestParseResult(declarations=(PythonRequirement.from_requirement("app[fast]" + ("==2" if pinned else ">=1"), source=SourceLocation(Path("requirements.txt"))),PythonRequirement.from_requirement("support" + ("==2"), source=SourceLocation(Path("requirements.txt"))),))
     )
     assert report.complete
     if pinned:
@@ -3796,8 +3850,7 @@ def test_metadata_resolver_multiple_extras_union_base_and_named_contexts():
             "documentation": {"1": {}},
         }
     )
-    report = CompatibilityChecker(client).check(
-        {"app[fast]": "==1", "app[docs]": "==1"}
+    report = CompatibilityChecker(client).check_detailed(ManifestParseResult(declarations=(PythonRequirement.from_requirement("app[fast]" + ("==1"), source=SourceLocation(Path("requirements.txt"))),PythonRequirement.from_requirement("app[docs]" + ("==1"), source=SourceLocation(Path("requirements.txt"))),))
     )
     assert report.complete and report.resolution_status == "resolved"
     assert report.selected_versions == {
@@ -3817,7 +3870,16 @@ def test_metadata_resolver_unsupported_marker_context_remains_incomplete(marker)
     client = _ResolutionMetadata(
         {"app": {"1": {"requires_dist": [f"support==1; {marker}"]}}}
     )
-    report = CompatibilityChecker(client).check({"app": "==1"})
+    report = CompatibilityChecker(client).check_detailed(
+        ManifestParseResult(
+            declarations=(
+                PythonRequirement.from_requirement(
+                    'app==1',
+                    source=SourceLocation(Path("requirements.txt")),
+                ),
+            ),
+        ),
+    )
     assert not report.complete and report.resolution_status == "incomplete"
     assert not report.conflicts and not report.selected_versions
     assert [d.code for d in report.diagnostics] == ["pypi.invalid-requires-dist-marker"]
@@ -3826,7 +3888,7 @@ def test_metadata_resolver_unsupported_marker_context_remains_incomplete(marker)
 
 def test_unknown_root_marker_preserves_inventory_and_blocks_metadata_queries(tmp_path):
     from depcheck.ecosystems.python.collector import filter_python_manifest
-    from depcheck.model import ManifestParseResult
+    from depcheck.core.model import ManifestParseResult
 
     (tmp_path / "requirements.txt").write_text('demo==1; "gui" in extras\n')
     (tmp_path / "app.py").write_text("import demo\n")
@@ -4221,7 +4283,7 @@ def test_uv_nested_source_credentials_are_redacted_before_retention(tmp_path):
 
 def test_osv_interpretation_has_a_semantic_record_budget(monkeypatch):
     import depcheck.security.osv_client as module
-    from depcheck.profiling import capture_profile
+    from depcheck.diagnostics.profiling import capture_profile
 
     monkeypatch.setattr(module, "MAX_ADVISORY_RECORDS", 3)
 

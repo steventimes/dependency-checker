@@ -11,7 +11,7 @@ from typing import Any
 
 from packaging.utils import canonicalize_name
 
-from depcheck.model import Finding, ScanResult
+from depcheck.core.model import Finding, ScanResult
 
 RISK_CODES: dict[str, tuple[str, ...]] = {
     "missing": ("dependency.missing",),

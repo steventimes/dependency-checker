@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Mapping
 
-from depcheck.model import AnalysisReport, EvidenceBundle
+from depcheck.core.model import AnalysisReport, EvidenceBundle
 
 INDEX_SCHEMA = "depcheck.index.v8"
 

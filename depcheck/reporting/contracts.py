@@ -9,7 +9,7 @@ from typing import Any, cast
 
 from depcheck._version import __version__
 from depcheck.evidence.input import objects
-from depcheck.model import ANALYSIS_REVISION
+from depcheck.core.model import ANALYSIS_REVISION
 
 SCHEMA_NAMES = ("scan", "policy-input", "provenance")
 

@@ -17,7 +17,7 @@ from depcheck.compatibility.safe_updater import (
     RequirementUpdatePlan,
 )
 from depcheck.filesystem import read_bytes, require_within_project
-from depcheck.model import Diagnostic, SourceLocation
+from depcheck.core.model import Diagnostic, SourceLocation
 
 
 @dataclass(frozen=True)

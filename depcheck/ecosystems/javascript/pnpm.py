@@ -15,7 +15,7 @@ from depcheck.ecosystems.javascript.packages import (
     registry_name,
 )
 from depcheck.ecosystems.static import StaticReadError, read_text
-from depcheck.model import (
+from depcheck.core.model import (
     DependencyDeclaration,
     Diagnostic,
     ProjectUnit,

@@ -17,7 +17,7 @@ from depcheck.ecosystems.rust.common import (
     _exact_version,
 )
 from depcheck.evidence.origins import redact_source
-from depcheck.model import DependencyDeclaration, Diagnostic, SourceLocation
+from depcheck.core.model import DependencyDeclaration, Diagnostic, SourceLocation
 
 _OVERRIDE_ENTRY_LIMIT = 10_000
 

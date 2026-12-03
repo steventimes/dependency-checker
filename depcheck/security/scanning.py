@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from depcheck.model import (
+from depcheck.core.model import (
     AnalysisReport,
     Diagnostic,
     EvidenceBundle,

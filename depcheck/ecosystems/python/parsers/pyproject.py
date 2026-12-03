@@ -20,7 +20,7 @@ from depcheck.ecosystems.python.source_policy import (
 )
 from depcheck.filesystem import DEFAULT_MAX_BYTES, read_text, require_within_project
 from depcheck.filesystem.positions import SourceKey, SourcePositions
-from depcheck.model import (
+from depcheck.core.model import (
     Diagnostic,
     ManifestParseResult,
     PythonRequirement,

@@ -10,7 +10,7 @@ from packaging.utils import InvalidName, canonicalize_name
 from depcheck.ecosystems.python.parsers import BaseDependencyParser
 from depcheck.evidence.origins import PipenvSources
 from depcheck.filesystem.positions import SourcePositions
-from depcheck.model import (
+from depcheck.core.model import (
     Diagnostic,
     ManifestParseResult,
     PythonRequirement,

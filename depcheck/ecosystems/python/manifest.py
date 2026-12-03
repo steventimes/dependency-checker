@@ -23,7 +23,7 @@ from depcheck.filesystem import (
     require_within_project,
     raise_discovery_error,
 )
-from depcheck.model import (
+from depcheck.core.model import (
     Diagnostic,
     ManifestParseResult,
     PythonRequirement,

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from depcheck.agent import DependencyAgentService
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
 
 
 def test_npm_duplicate_json_key_location_follows_retained_value(tmp_path):
@@ -1174,7 +1174,7 @@ def test_npm_noncanonical_instance_paths_cannot_stall_or_discard_neighbors(tmp_p
     before = lock.read_bytes(), lock.stat().st_mtime_ns
     program = (
         "import json,sys; sys.path.insert(0,sys.argv[1]); "
-        "from pathlib import Path; from depcheck.engine import RepositoryScanner,RepositoryScanOptions; "
+        "from pathlib import Path; from depcheck.core.engine import RepositoryScanner,RepositoryScanOptions; "
         "r=RepositoryScanner().scan(Path(sys.argv[2]),RepositoryScanOptions(security=False,compatibility=False)); "
         "print(json.dumps({'resolved':[(d.package.name,d.version) for b in r.bundles for d in b.resolved],"
         "'diagnostics':[d.code for d in r.diagnostics],"

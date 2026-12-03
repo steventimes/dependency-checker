@@ -8,9 +8,9 @@ import pytest
 from depcheck.agent import DependencyAgentService
 from depcheck.ecosystems.cpp.collector import create_conan_pack, create_vcpkg_pack
 from depcheck.ecosystems.registry import ProviderContext
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
-from depcheck.model import MappingConfidence
-from depcheck.output import build_cyclonedx
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.model import MappingConfidence
+from depcheck.reporting.cyclonedx import build_cyclonedx
 
 
 def test_conan_and_vcpkg_preserve_lock_scope_and_header_mapping(

@@ -9,8 +9,8 @@ import pytest
 
 from depcheck.agent import DependencyAgentService
 from depcheck.ecosystems.python.imports import ImportScanner
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
-from depcheck.output import build_cyclonedx
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.reporting.cyclonedx import build_cyclonedx
 
 
 def test_python315_lazy_imports_remain_static_and_version_qualified(tmp_path):

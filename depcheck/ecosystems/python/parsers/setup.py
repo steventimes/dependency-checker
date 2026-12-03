@@ -9,7 +9,7 @@ from packaging.requirements import InvalidRequirement
 
 from depcheck.ecosystems.python.parsers import BaseDependencyParser
 from depcheck.filesystem.positions import SourcePositions, parse_python_ast
-from depcheck.model import (
+from depcheck.core.model import (
     Diagnostic,
     ManifestParseResult,
     PythonRequirement,

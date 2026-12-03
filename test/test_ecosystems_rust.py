@@ -9,9 +9,9 @@ import pytest
 
 from depcheck.agent import DependencyAgentService
 from depcheck.ecosystems.registry import ProviderContext
-from depcheck.engine import RepositoryScanner, RepositoryScanOptions
-from depcheck.model import MappingConfidence
-from depcheck.output import build_cyclonedx
+from depcheck.core.engine import RepositoryScanner, RepositoryScanOptions
+from depcheck.core.model import MappingConfidence
+from depcheck.reporting.cyclonedx import build_cyclonedx
 
 
 def test_toml_locations_reuse_keeps_real_shared_locks_fresh_and_each_read(
@@ -21,7 +21,7 @@ def test_toml_locations_reuse_keeps_real_shared_locks_fresh_and_each_read(
     from depcheck.ecosystems.rust import common
     from depcheck.filesystem import capture_reads
     from depcheck.filesystem.positions import _PositionedTomlParser
-    from depcheck.profiling import capture_profile
+    from depcheck.diagnostics.profiling import capture_profile
 
     original = Path(__file__).parent / "fixtures/projects/multilingual/wezterm-20220624"
     shutil.copytree(original, tmp_path, dirs_exist_ok=True)
@@ -84,8 +84,8 @@ def test_toml_locations_real_ambient_workspace_declarations_survive_index(tmp_pa
     import shutil
     from dataclasses import replace
 
-    from depcheck.model import Finding, PackageIdentity
-    from depcheck.output import build_sarif
+    from depcheck.core.model import Finding, PackageIdentity
+    from depcheck.reporting.sarif import build_sarif
 
     original = Path(__file__).parent / "fixtures/projects/multilingual/ambient-ef44a742"
     shutil.copytree(original, tmp_path, dirs_exist_ok=True)

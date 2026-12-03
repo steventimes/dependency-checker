@@ -945,21 +945,21 @@ Collectors are grouped by ecosystem. Python manifest parsers live with the
 Python collector; shared command and tool configuration readers live in
 `ecosystems/configuration/`. Filesystem access, supplied evidence and report
 projections each have a separate package. Internal module paths can change;
-the top-level `depcheck` API, CLI/MCP entry points and `depcheck.output` imports
+the top-level `depcheck` API, CLI/MCP entry points and `depcheck.reporting.output` imports
 remain supported.
 
 | Responsibility | Implementation | Constraint |
 | --- | --- | --- |
-| Evidence model and contracts | [model.py](depcheck/model.py), [contracts.py](depcheck/contracts.py), [schemas/](depcheck/schemas/) | Preserve identities, repeated assertions and unknown states |
-| Backend identity | [contracts.py](depcheck/contracts.py) | Identify the running backend without reading targets or changing caches |
+| Evidence model and contracts | [model.py](depcheck/core/model.py), [contracts.py](depcheck/reporting/contracts.py), [schemas/](depcheck/schemas/) | Preserve identities, repeated assertions and unknown states |
+| Backend identity | [contracts.py](depcheck/reporting/contracts.py) | Identify the running backend without reading targets or changing caches |
 | Static collection | [ecosystems/](depcheck/ecosystems/), [Python parsers](depcheck/ecosystems/python/parsers/) | Parse bounded data without executing the target |
 | File access and positions | [filesystem/](depcheck/filesystem/) | Bound reads, preserve root authorization and publish writes atomically |
-| Scan orchestration | [engine.py](depcheck/engine.py) | Collect, analyze and combine optional stages in order |
+| Scan orchestration | [engine.py](depcheck/core/engine.py) | Collect, analyze and combine optional stages in order |
 | Optional stages | [security/scanning.py](depcheck/security/scanning.py), [compatibility/scanning.py](depcheck/compatibility/scanning.py) | Use the scanner's clients and preserve qualified findings and diagnostics |
 | Index persistence and queries | [indexing/store.py](depcheck/indexing/store.py), [indexing/queries.py](depcheck/indexing/queries.py) | The store owns the connection and transactions; queries project rows without publishing changes |
 | Index freshness and publication | [indexing/indexer.py](depcheck/indexing/indexer.py), [fingerprints.py](depcheck/indexing/fingerprints.py), [models.py](depcheck/indexing/models.py) | Recheck content, topology and ownership before publication |
 | Update previews | [compatibility/planning.py](depcheck/compatibility/planning.py) | Select the owning component, preview supported files and qualify the handoff |
-| Reports and policy | [output.py](depcheck/output.py), [reporting/](depcheck/reporting/) | Keep format projections and exemption decisions separate; existing `depcheck.output` imports remain supported |
+| Reports and policy | [output.py](depcheck/reporting/output.py), [reporting/](depcheck/reporting/) | Keep format projections and exemption decisions separate |
 | Explicit external evidence | [evidence/](depcheck/evidence/), [input.py](depcheck/evidence/input.py) | Supplied assertions remain separate from source evidence |
 
 The storage module owns SQLite staging, transactions and cleanup. Query helpers

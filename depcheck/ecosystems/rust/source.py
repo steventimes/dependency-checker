@@ -10,7 +10,7 @@ from pathlib import Path
 
 from depcheck.ecosystems.static import StaticReadError, read_text
 from depcheck.filesystem.positions import SourcePositions
-from depcheck.model import (
+from depcheck.core.model import (
     DependencyDeclaration,
     Diagnostic,
     MappingConfidence,

@@ -8,8 +8,8 @@ from typing import Any
 
 import depcheck.filesystem as bounded_io
 from depcheck.evidence.input import evidence_json_decoder
-from depcheck.model import SourceLocation
-from depcheck.profiling import measured
+from depcheck.core.model import SourceLocation
+from depcheck.diagnostics.profiling import measured
 
 DEFAULT_EXCLUDED_DIRECTORIES = frozenset(
     {

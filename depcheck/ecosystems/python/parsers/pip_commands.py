@@ -9,7 +9,7 @@ from typing import ClassVar
 from packaging.requirements import InvalidRequirement
 
 from depcheck.ecosystems.python.parsers import BaseDependencyParser
-from depcheck.model import (
+from depcheck.core.model import (
     Diagnostic,
     ManifestParseResult,
     PythonRequirement,
