@@ -45,7 +45,7 @@ class CompatibilityChecker:
         self.client = client or PyPIClient()
 
     def check(self, declared_deps: dict[str, str | None]) -> CompatibilityReport:
-        """将旧字典输入转换为依赖声明，再调用 check_detailed。"""
+        """Convert legacy dictionary input to declarations, then call check_detailed."""
         declarations: list[PythonRequirement] = []
         for raw_name, raw_specifier in declared_deps.items():
             specifier = str(raw_specifier or "").strip()
@@ -71,7 +71,7 @@ class CompatibilityChecker:
         declared_deps: dict[str, str | None],
         constraints_only: bool = True,
     ) -> dict[str, str]:
-        """返回报告中的版本建议，默认只包含直接声明的包。"""
+        """Return version suggestions, limited to directly declared packages by default."""
         suggestions = self.check(declared_deps).suggestions
         if not constraints_only:
             return suggestions
@@ -189,7 +189,7 @@ class CompatibilityChecker:
 
     @staticmethod
     def _extract_exact_version(specifier: str | None) -> str | None:
-        """保留旧辅助方法，供既有集成平滑迁移。"""
+        """Retain the legacy helper for existing integrations during migration."""
         if not specifier:
             return None
         value = specifier.strip()

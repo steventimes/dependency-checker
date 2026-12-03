@@ -14,7 +14,7 @@ from depcheck.reporting.policy import VALID_FAIL_ON
 
 
 class ConfigurationError(ValueError):
-    """项目配置无法安全解释时抛出的操作错误。"""
+    """Operational error raised when project configuration cannot be read safely."""
 
 
 _LEGACY_ALLOWED_KEYS = {
@@ -57,7 +57,7 @@ class ToolUsageDefinition:
 
 @dataclass(frozen=True, slots=True)
 class DepcheckConfig:
-    """项目级默认值；命令行显式参数可以在边界处覆盖它们。"""
+    """Project defaults; explicit CLI options can override them at the boundary."""
 
     security: bool = True
     compatibility: bool = False
@@ -121,7 +121,7 @@ class DepcheckConfig:
 
 @repository_operation("project_root")
 def load_project_config(project_root: Path) -> DepcheckConfig:
-    """优先加载中立配置；缺失时回退到旧 Python 配置。"""
+    """Prefer neutral configuration; use legacy Python configuration when absent."""
     root = Path(project_root).resolve()
     neutral_path = require_within_project(
         root, root / ".depcheck.toml", operation="read configuration"

@@ -15,14 +15,14 @@ from .service import DependencyAgentService
 try:
     from mcp.server.fastmcp import Context, FastMCP
     from mcp.types import ToolAnnotations
-except ModuleNotFoundError:  # 普通 CLI 安装不强制携带 MCP 的 HTTP/ASGI 依赖。
+except ModuleNotFoundError:  # MCP HTTP/ASGI dependencies are optional for the CLI.
     FastMCP = None  # type: ignore[assignment,misc]
     Context = Any  # type: ignore[assignment,misc]
 
 
 @dataclass(frozen=True, slots=True)
 class RootPolicy:
-    """把 MCP 文件访问限制在启动时确定的规范化根目录中。"""
+    """Restrict MCP file access to the canonical root chosen at startup."""
 
     allowed_roots: tuple[Path, ...]
 
@@ -56,7 +56,7 @@ def create_server(
     allowed_roots: Sequence[Path] | None = None,
     max_results: int = 50,
 ) -> Any:
-    """创建只读优先的 FastMCP 服务；调用方决定 stdio 或测试传输。"""
+    """Create a read-first FastMCP server; callers choose stdio or test transport."""
     if FastMCP is None:
         raise RuntimeError(
             "MCP support is not installed; install the 'depcheck[agent]' extra"
@@ -451,7 +451,7 @@ def _environment_roots() -> tuple[Path, ...]:
 
 
 def cli(argv: Sequence[str] | None = None) -> None:
-    """运行 stdio MCP；官方 SDK 会保护协议 stdout 不受普通输出污染。"""
+    """Run MCP over stdio; the official SDK keeps ordinary output off protocol stdout."""
     parser = argparse.ArgumentParser(
         prog="depcheck-mcp",
         description="Serve depcheck's read-only multi-ecosystem tools over MCP stdio.",

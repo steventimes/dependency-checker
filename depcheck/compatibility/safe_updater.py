@@ -36,7 +36,7 @@ class RequirementUpdatePlan:
 
 
 class ConcurrentModificationError(RuntimeError):
-    """计划生成后文件发生变化时拒绝覆盖。"""
+    """Refuse to overwrite files changed since the plan was created."""
 
 
 class RequirementsUpdater:
@@ -118,7 +118,7 @@ class RequirementsUpdater:
             matched.add(name)
             updated[str(name)] = normalized[name]
 
-        # splitlines 对空文件返回空数组；统一沿用原文件换行风格。
+        # splitlines returns no lines for empty files; preserve the original line endings.
         newline = "\r\n" if "\r\n" in original else "\n"
         added: dict[str, str] = {}
         missing = {
@@ -180,13 +180,13 @@ class RequirementsUpdater:
         *,
         add_missing: bool = False,
     ) -> RequirementUpdate:
-        """兼容便捷接口；内部仍先生成计划并执行并发校验。"""
+        """Legacy convenience interface; still plan first and check for concurrent edits."""
         plan = self.plan(file_path, updates, add_missing=add_missing)
         return self.apply_plan(plan)
 
     @staticmethod
     def _check_hashed_updates(content: str, updates: dict[NormalizedName, str]) -> None:
-        # 版本变化后旧 hash 失效；离线预览无法重新计算，必须明确拒绝。
+        # Version changes invalidate hashes; reject them when offline previews cannot rehash.
         logical = re.sub(r"\\\r?\n", " ", content)
         for line in logical.splitlines():
             prefix, separator, _ = line.partition("--hash")
@@ -223,7 +223,7 @@ class RequirementsUpdater:
 
     @staticmethod
     def _split_comment(line: str) -> tuple[str, str]:
-        # 只有前面带空白的 # 才视为注释，避免截断 URL fragment。
+        # Only treat whitespace-prefixed # as comments, preserving URL fragments.
         match = re.match(r"^(.*?)(\s+#.*)$", line)
         if match:
             return match.group(1), match.group(2)

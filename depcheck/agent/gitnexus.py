@@ -18,7 +18,7 @@ _STALE_STATUSES = {"behind", "dirty", "out-of-date", "out_of_date", "stale"}
 
 @dataclass(frozen=True)
 class GitNexusStatus:
-    """GitNexus 可选代码图的可验证状态。"""
+    """Verifiable status of the optional GitNexus code graph."""
 
     available: bool
     indexed: bool
@@ -41,7 +41,7 @@ class GitNexusStatus:
 
 
 class GitNexusCompanion:
-    """只读探测 GitNexus；不会下载依赖或修改其索引。"""
+    """Probe GitNexus without downloading dependencies or modifying its index."""
 
     def __init__(
         self,

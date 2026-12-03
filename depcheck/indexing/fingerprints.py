@@ -174,7 +174,7 @@ def _freshness_unchanged(
 
 def _config_digest(config: DepcheckConfig) -> str:
     payload = asdict(config)
-    # 数据表结构未变时，也要使旧分析语义生成的缓存失效。
+    # Invalidate caches from older analysis semantics even when tables are unchanged.
     payload["analysis_revision"] = ANALYSIS_REVISION
     payload["import_mapping"] = dict(sorted(config.import_mapping.items()))
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"))

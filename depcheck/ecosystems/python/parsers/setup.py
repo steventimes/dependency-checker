@@ -36,7 +36,7 @@ class _SetupManifestParser(BaseDependencyParser):
 
 
 class SetupPyParser(_SetupManifestParser):
-    """静态读取 setup() 字面量参数；绝不执行不受信任的项目代码。"""
+    """Read literal setup() arguments statically, never executing untrusted project code."""
 
     def parse_detailed(self) -> ManifestParseResult:
         if not self.path.is_file():

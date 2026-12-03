@@ -37,7 +37,7 @@ _MARKER_KEYS = (
 
 
 class PipfileParser(BaseDependencyParser):
-    """解析 Pipenv 的直接依赖；本地/VCS 条目不送入远端版本查询。"""
+    """Parse direct Pipenv dependencies; exclude local/VCS entries from remote queries."""
 
     def parse(self) -> dict[str, str | None]:
         return {

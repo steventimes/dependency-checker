@@ -94,7 +94,7 @@ def _uv_bounded_context(
 
 
 class LockfileParser(BaseDependencyParser):
-    """只读取锁文件中的已解析版本，绝不把传递包当成直接声明。"""
+    """Read resolved lock versions without treating transitive packages as direct declarations."""
 
     def parse(self) -> dict[str, str | None]:
         versions: dict[str, set[str]] = {}

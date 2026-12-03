@@ -36,7 +36,7 @@ from .paging import bounded_response, evidence_page
 
 
 class DependencyAgentService:
-    """供 CLI 与 MCP 共用的 agent 语义层，不包含传输协议细节。"""
+    """Shared agent semantics for CLI and MCP, without transport details."""
 
     def __init__(
         self,

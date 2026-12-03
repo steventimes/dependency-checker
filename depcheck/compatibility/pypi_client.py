@@ -112,7 +112,7 @@ class PyPIClient:
         )
 
     def get_metadata(self, package: str, version: str | None = None) -> dict | None:
-        """旧兼容接口；新调用方应读取 fetch_metadata 的诊断。"""
+        """Legacy interface; new callers should read diagnostics from fetch_metadata."""
         result = self.fetch_metadata(package, version)
         if result.diagnostic is not None:
             logger.warning(result.diagnostic.message)
@@ -133,7 +133,7 @@ class PyPIClient:
             for version, files in releases.items():
                 if not isinstance(files, list) or not files:
                     continue
-                # 仅当至少一个文件未撤回时，该版本才可作为升级候选。
+                # A release is an upgrade candidate only if at least one file is not yanked.
                 if any(
                     isinstance(item, dict) and not item.get("yanked", False)
                     for item in files

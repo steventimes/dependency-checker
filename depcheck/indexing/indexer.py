@@ -51,7 +51,7 @@ from .store import IndexStore
 
 
 class RepositoryIndexer:
-    """把易变的源码扫描结果转换为可复用的项目本地证据索引。"""
+    """Turn changing source scan results into a reusable project-local evidence index."""
 
     def __init__(self, import_scanner: ImportScanner | None = None) -> None:
         self.import_scanner = import_scanner or ImportScanner()
@@ -201,7 +201,7 @@ class RepositoryIndexer:
                 python_by_relative[path] for path in sorted(changed_python)
             ]
             changed_imports = import_scanner.scan_files(root, changed_paths)
-            # 按文件分组一次，避免每写入一个文件都遍历全部导入证据。
+            # Group imports by file once instead of scanning all imports for each file write.
             imports_by_path = defaultdict(list)
             diagnostics_by_path = defaultdict(list)
             for item in changed_imports.imports:
@@ -501,7 +501,7 @@ class RepositoryIndexer:
 
 
 class RepositoryIndex:
-    """面向 CLI/MCP 的只读索引查询入口。"""
+    """Read-only index query interface for CLI and MCP."""
 
     def __init__(self, project_root: Path, *, index_path: Path | None = None) -> None:
         self.project_root = Path(project_root).resolve()

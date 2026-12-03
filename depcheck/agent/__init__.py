@@ -1,4 +1,4 @@
-"""面向编码 agent 的稳定服务 API。"""
+"""Stable service API for coding agents."""
 
 from .service import DependencyAgentService
 

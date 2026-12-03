@@ -37,7 +37,7 @@ MAX_ADVISORY_RECORDS = 4096
 
 @dataclass(frozen=True, slots=True)
 class OSVScanResult:
-    """批量安全扫描结果；diagnostics 非空时不会伪装成安全通过。"""
+    """Batch security scan result; diagnostics prevent an unqualified safety pass."""
 
     vulnerabilities: dict[str, list[dict[str, Any]]]
     diagnostics: tuple[Diagnostic, ...]
@@ -128,7 +128,7 @@ class OSVClient:
             Decimal(f"0.{observed_at.microsecond:06d}"),
         )
 
-        # querybatch 的分页令每个查询拥有独立 token，因此下一轮只重发未完成项。
+        # Each querybatch query has its own page token; resend only unfinished queries.
         while pending:
             next_page: list[tuple[str, dict[str, Any]]] = []
             for offset in range(0, len(pending), self.batch_size):

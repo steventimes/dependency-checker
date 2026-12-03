@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 
 class _ImportVisitor(ast.NodeVisitor):
-    """提取导入位置，并跟踪只影响依赖分类的控制流上下文。"""
+    """Extract import locations and track control flow relevant to dependency scope."""
 
     def __init__(self, path: Path, scope: str) -> None:
         self.path = path
@@ -237,16 +237,16 @@ class ImportScanner:
         self.excluded_directories = tuple(excluded_directories)
 
     def scan_directory(self, path: Path) -> set[str]:
-        """兼容旧接口：返回所有作用域中出现过的第三方顶层模块。"""
+        """Legacy interface returning third-party top-level modules from all scopes."""
         return {item.module for item in self.scan_detailed(path).imports}
 
     def discover_files(self, root: Path) -> tuple[Path, ...]:
-        """公开稳定的文件发现边界，供增量索引复用。"""
+        """Stable public file discovery boundary reused by incremental indexing."""
         return tuple(self._iter_python_files(Path(root)))
 
     @repository_operation("root")
     def scan_files(self, root: Path, paths: list[Path]) -> ImportScanResult:
-        """只解析调用方指定的文件，同时保持完整扫描的过滤语义。"""
+        """Parse only the requested files, retaining full-scan filtering semantics."""
         project_root = Path(root)
         local_modules = self._get_local_modules(project_root)
         imports: list[ImportEvidence] = []
@@ -312,7 +312,7 @@ class ImportScanner:
                 and item.module != "__future__"
             )
 
-        # 同一位置的重复 AST 证据只保留一次，但同一包在不同文件的位置全部保留。
+        # Deduplicate AST evidence at one location, retaining every location across files.
         unique: list[ImportEvidence] = []
         seen: set[tuple[object, ...]] = set()
         for item in imports:
@@ -578,7 +578,7 @@ class ImportScanner:
         return "runtime"
 
     def scan_file_(self, path: Path) -> set[str]:
-        """兼容图生成接口：返回文件中的第三方导入，不过滤本地模块。"""
+        """Legacy graph interface returning third-party imports without filtering local modules."""
         imports, diagnostics = self._scan_file_detailed(Path(path), "runtime")
         for diagnostic in diagnostics:
             logger.warning("Partial scan for %s: %s", path, diagnostic.message)
@@ -591,7 +591,7 @@ class ImportScanner:
 
 
 def _sanitize_notebook_source(source: str) -> str:
-    """移除 IPython magic/shell 行，同时保留逻辑行号。"""
+    """Remove IPython magic and shell lines while preserving logical line numbers."""
     lines = source.splitlines(keepends=True)
     first_code = next((line.lstrip() for line in lines if line.strip()), "")
     if first_code.startswith("%%"):

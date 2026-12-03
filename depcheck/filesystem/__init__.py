@@ -22,7 +22,7 @@ from depcheck.profiling import count_work, measured
 
 
 class ProjectPathError(PermissionError):
-    """文件访问目标越过调用方指定的权威项目根目录。"""
+    """File access target escapes the authoritative project root set by the caller."""
 
 
 def raise_discovery_error(error: OSError) -> NoReturn:
@@ -47,7 +47,7 @@ def require_within_project(
     *,
     operation: str,
 ) -> Path:
-    """返回规范化路径；越过项目根（包括软链接逃逸）时拒绝访问。"""
+    """Return a canonical path, rejecting project root escapes including symlinks."""
     root = Path(project_root).resolve()
     resolved = Path(path).resolve()
     try:

@@ -229,7 +229,7 @@ class _GroupBudget:
 
 
 class PyProjectParser(BaseDependencyParser):
-    """统一读取 PEP 621、PEP 735、Poetry 与 PDM 依赖声明。"""
+    """Read dependency declarations from PEP 621, PEP 735, Poetry and PDM."""
 
     def __init__(
         self,

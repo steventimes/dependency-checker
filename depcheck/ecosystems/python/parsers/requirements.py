@@ -35,7 +35,7 @@ class RequirementParser(BaseDependencyParser):
         )
 
     def parse(self) -> dict[str, str | None]:
-        """返回旧版扁平结果；新代码应使用 parse_detailed。"""
+        """Return legacy flat results; new code should use parse_detailed."""
         deps: dict[str, str | None] = {}
         for item in self.parse_detailed().declarations:
             if item.kind == "constraint":
@@ -216,7 +216,7 @@ class RequirementParser(BaseDependencyParser):
                 )
                 continue
 
-            # 其余 pip 选项不是包声明；详细模式只诊断真正的声明错误。
+            # Other pip options are not declarations; detailed mode reports declaration errors only.
             if stripped.startswith("-"):
                 try:
                     parts = shlex.split(stripped)
@@ -346,7 +346,7 @@ class RequirementParser(BaseDependencyParser):
 
     @staticmethod
     def _logical_lines(content: str) -> list[tuple[int, str]]:
-        """合并反斜杠续行，同时保留首行位置。"""
+        """Join backslash continuations while preserving the first line location."""
         logical: list[tuple[int, str]] = []
         buffer = ""
         start_line = 1
@@ -368,7 +368,7 @@ class RequirementParser(BaseDependencyParser):
         stripped = line.lstrip()
         if stripped.startswith("#"):
             return ""
-        # URL 中的 # 片段不是注释，仅移除由空白引出的行内注释。
+        # URL fragments are not comments; strip only whitespace-prefixed inline comments.
         return re.split(r"\s+#", line, maxsplit=1)[0]
 
     @staticmethod

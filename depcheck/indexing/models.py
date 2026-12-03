@@ -16,7 +16,7 @@ INDEX_SCHEMA = "depcheck.index.v8"
 
 @dataclass(frozen=True, slots=True)
 class IndexRefreshResult:
-    """一次索引刷新的可观察结果，便于 agent 判断成本与完整性。"""
+    """Observable index refresh result for agents to assess cost and completeness."""
 
     index_path: Path
     status: str

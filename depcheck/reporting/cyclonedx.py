@@ -212,7 +212,7 @@ def build_cyclonedx(
 
 
 def _component_reference(identity: PackageIdentity) -> str:
-    # purl 标识发布包；bom-ref 还必须区分项目和安装实例。
+    # purl identifies a distribution; bom-ref must also distinguish projects and instances.
     reference = (
         "urn:depcheck:"
         f"{quote(identity.project_id, safe='')}:"

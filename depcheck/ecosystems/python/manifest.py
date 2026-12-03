@@ -150,7 +150,7 @@ class PythonManifestCollector:
 
     @repository_operation("self.configuration_root")
     def collect(self) -> ManifestParseResult:
-        """解析并聚合所有清单，同时保留来源和失败诊断。"""
+        """Parse and aggregate all manifests, preserving sources and failure diagnostics."""
         declarations: list[PythonRequirement] = []
         diagnostics: list[Diagnostic] = []
         files: list[Path] = []
@@ -186,7 +186,7 @@ class PythonManifestCollector:
                 result = detailed()
             except ContentChangedError:
                 raise
-            # 聚合边界把未知解析器故障转成“不完整”诊断，避免单文件终止全项目。
+            # Report unexpected parser failures as incomplete without aborting the whole project.
             except Exception as exc:  # noqa: BLE001
                 diagnostics.append(
                     Diagnostic(

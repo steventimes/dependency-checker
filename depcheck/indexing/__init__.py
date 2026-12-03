@@ -1,4 +1,4 @@
-"""面向 agent 的持久化仓库依赖索引。"""
+"""Persistent repository dependency index for agents."""
 
 from .indexer import RepositoryIndex, RepositoryIndexer
 from .models import INDEX_SCHEMA, IndexRefreshResult

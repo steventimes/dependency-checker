@@ -227,7 +227,7 @@ def _expected_schema() -> dict[tuple[str, str], str]:
 
 
 class IndexStore:
-    """SQLite 证据仓库；所有批量更新都在同一事务内提交。"""
+    """SQLite evidence store; commit all batch updates in a single transaction."""
 
     @measured("storage.open")
     def __init__(
@@ -994,7 +994,7 @@ class IndexStore:
         limit: int = 100,
         offset: int = 0,
     ) -> list[dict[str, Any]]:
-        """按发行包聚合声明、导入与 finding，只返回结构化证据。"""
+        """Aggregate declarations, imports and findings by distribution as structured evidence."""
         if limit < 1:
             raise ValueError("limit must be positive")
         if offset < 0:
