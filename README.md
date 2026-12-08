@@ -19,28 +19,31 @@ run its package managers.
 [CLI](#cli) · [Coverage](#ecosystem-coverage) · [Architecture](#architecture) ·
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-The latest published release is **0.6.0**. The 0.7.0 candidate uses
-analysis revision 93 and index schema v8. Download versioned Agent
-Skill bundles
-and their SHA-256 checksums from [GitHub Releases](https://github.com/steventimes/dependency-checker/releases).
+The latest published release is **0.7.0**, built from commit
+[`baaab107`](https://github.com/steventimes/dependency-checker/tree/baaab10731f7432d96d650ca5cc27b53c5273cf1)
+with analysis revision 93 and index schema v8. Download versioned Agent Skill
+bundles and their SHA-256 checksums from
+[GitHub Releases](https://github.com/steventimes/dependency-checker/releases/tag/v0.7.0).
 The backend is distributed in the bundle and as GitHub wheel/source assets.
 The PyPI project named `depcheck` belongs to a different project; do not use
 `pip install depcheck` to install this tool.
 
-Published 0.6.0 assets include the changes documented under that release
-heading in the [changelog](CHANGELOG.md#060--2026-11-01). The [0.7.0 section](CHANGELOG.md#070--2026-12-02)
-describes the candidate changes. Older bundles retain their original
-backend and evidence contracts:
+Published 0.7.0 assets contain the changes in the
+[changelog](CHANGELOG.md#070--2026-12-02). The main branch has subsequent source
+changes and still declares package version 0.7.0; it is not the published bundle.
 
 | Backend | Package version | Analysis revision | Index schema | MCP tools |
 | --- | --- | --- | --- | --- |
 | Previous 0.5.0 release | 0.5.0 | 57 | v4 | 18 |
-| Published 0.6.0 bundle | 0.6.0 | 88 | v8 | 19 |
-| Current 0.7.0 candidate | 0.7.0 | 93 | v8 | 19 |
+| Previous 0.6.0 release | 0.6.0 | 88 | v8 | 19 |
+| Published 0.7.0 bundle | 0.7.0 | 93 | v8 | 19 |
+| Current main source | 0.7.0 | 94 | v8 | 19 |
 
-For the current source, `depcheck runtime` or MCP `backend_info` identifies the
-running backend. Neither operation refreshes the index. Check context freshness
-separately and refresh older evidence with the matching backend.
+`depcheck runtime` or MCP `backend_info` reports the running backend's package
+version, analysis revision, index schema and tool contract revision. It does not
+report a Git commit or artifact hash, so retain the download's tag and checksum
+to identify a release. Neither operation refreshes the index. Check context
+freshness separately and refresh older evidence with the matching backend.
 
 ## Capabilities
 
@@ -83,11 +86,11 @@ unsupported, and failed stages keep the overall result incomplete.
 ## Use with a coding agent
 
 Download the
-[v0.6.0 bundle](https://github.com/steventimes/dependency-checker/releases/download/v0.6.0/dependency-checker-0.6.0.zip)
+[v0.7.0 bundle](https://github.com/steventimes/dependency-checker/releases/download/v0.7.0/dependency-checker-0.7.0.zip)
 and check it against
-[SHA256SUMS](https://github.com/steventimes/dependency-checker/releases/download/v0.6.0/SHA256SUMS).
+[SHA256SUMS](https://github.com/steventimes/dependency-checker/releases/download/v0.7.0/SHA256SUMS).
 Extract it and use your agent host's skill or plugin loader. The
-0.6.0 bundle contains:
+0.7.0 bundle contains:
 
 | Entry | Purpose |
 | --- | --- |
@@ -734,7 +737,7 @@ and origin. npm optional/peer requests, platform restrictions and tree flags
 retain unknown activation. The same assertions survive index queries,
 CycloneDX and offline reevaluation; they do not establish installation or execution.
 
-The current source uses analysis revision 93 and index schema
+The current source uses analysis revision 94 and index schema
 `depcheck.index.v8`, with package version 0.7.0. Source and manifest file
 digests are stored independently, so setup.py can retain both roles. Rebuild older
 indexes with `depcheck index .`; queries do not migrate them.
@@ -966,7 +969,7 @@ The storage module owns SQLite staging, transactions and cleanup. Query helpers
 use its existing connection and do not open databases. The scanner owns client
 selection for optional security and compatibility stages. CLI/MCP root policy,
 pagination and byte budgets remain at their existing entry points. The current
-source uses analysis revision 93 for source qualification, Python task evidence,
+source uses analysis revision 94 for source qualification, Python task evidence,
 plugin-discovery coverage and supported PyPI, npm, crates.io, Go and Maven advisory
 ordering, stricter JSON input, qualified npm lock context and conservative fix
 candidates when version evidence is incomplete. Advisory severity assertions

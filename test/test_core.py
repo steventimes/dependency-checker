@@ -3226,11 +3226,11 @@ def test_compatibility_backtracks_and_retains_proven_pinned_conflicts() -> None:
         ManifestParseResult(
             declarations=(
                 PythonRequirement.from_requirement(
-                    'alpha>=1',
+                    "alpha>=1",
                     source=SourceLocation(Path("requirements.txt")),
                 ),
                 PythonRequirement.from_requirement(
-                    'beta==1.0',
+                    "beta==1.0",
                     source=SourceLocation(Path("requirements.txt")),
                 ),
             ),
@@ -3244,11 +3244,11 @@ def test_compatibility_backtracks_and_retains_proven_pinned_conflicts() -> None:
         ManifestParseResult(
             declarations=(
                 PythonRequirement.from_requirement(
-                    'alpha==1.0',
+                    "alpha==1.0",
                     source=SourceLocation(Path("requirements.txt")),
                 ),
                 PythonRequirement.from_requirement(
-                    'beta==1.0',
+                    "beta==1.0",
                     source=SourceLocation(Path("requirements.txt")),
                 ),
             ),
@@ -3260,11 +3260,11 @@ def test_compatibility_backtracks_and_retains_proven_pinned_conflicts() -> None:
         ManifestParseResult(
             declarations=(
                 PythonRequirement.from_requirement(
-                    'alpha==2.0',
+                    "alpha==2.0",
                     source=SourceLocation(Path("requirements.txt")),
                 ),
                 PythonRequirement.from_requirement(
-                    'beta==1.0',
+                    "beta==1.0",
                     source=SourceLocation(Path("requirements.txt")),
                 ),
             ),
@@ -3717,7 +3717,7 @@ def test_metadata_resolver_unknown_and_budget_do_not_become_unsatisfiable(monkey
         ManifestParseResult(
             declarations=(
                 PythonRequirement.from_requirement(
-                    'demo>=1',
+                    "demo>=1",
                     source=SourceLocation(Path("requirements.txt")),
                 ),
             ),
@@ -3794,7 +3794,7 @@ def test_metadata_resolver_uses_pep440_prerelease_opt_in(specifier, selected):
         ManifestParseResult(
             declarations=(
                 PythonRequirement.from_requirement(
-                    'demo' + specifier,
+                    "demo" + specifier,
                     source=SourceLocation(Path("requirements.txt")),
                 ),
             ),
@@ -3821,7 +3821,18 @@ def test_metadata_resolver_extras_keep_base_constraints_and_backtrack(pinned):
             "abandoned": {"1": {}},
         }
     )
-    report = CompatibilityChecker(client).check_detailed(ManifestParseResult(declarations=(PythonRequirement.from_requirement("app[fast]" + ("==2" if pinned else ">=1"), source=SourceLocation(Path("requirements.txt"))),PythonRequirement.from_requirement("support" + ("==2"), source=SourceLocation(Path("requirements.txt"))),))
+    report = CompatibilityChecker(client).check_detailed(
+        ManifestParseResult(
+            declarations=(
+                PythonRequirement.from_requirement(
+                    "app[fast]" + ("==2" if pinned else ">=1"),
+                    source=SourceLocation(Path("requirements.txt")),
+                ),
+                PythonRequirement.from_requirement(
+                    "support" + ("==2"), source=SourceLocation(Path("requirements.txt"))
+                ),
+            )
+        )
     )
     assert report.complete
     if pinned:
@@ -3850,7 +3861,19 @@ def test_metadata_resolver_multiple_extras_union_base_and_named_contexts():
             "documentation": {"1": {}},
         }
     )
-    report = CompatibilityChecker(client).check_detailed(ManifestParseResult(declarations=(PythonRequirement.from_requirement("app[fast]" + ("==1"), source=SourceLocation(Path("requirements.txt"))),PythonRequirement.from_requirement("app[docs]" + ("==1"), source=SourceLocation(Path("requirements.txt"))),))
+    report = CompatibilityChecker(client).check_detailed(
+        ManifestParseResult(
+            declarations=(
+                PythonRequirement.from_requirement(
+                    "app[fast]" + ("==1"),
+                    source=SourceLocation(Path("requirements.txt")),
+                ),
+                PythonRequirement.from_requirement(
+                    "app[docs]" + ("==1"),
+                    source=SourceLocation(Path("requirements.txt")),
+                ),
+            )
+        )
     )
     assert report.complete and report.resolution_status == "resolved"
     assert report.selected_versions == {
@@ -3874,7 +3897,7 @@ def test_metadata_resolver_unsupported_marker_context_remains_incomplete(marker)
         ManifestParseResult(
             declarations=(
                 PythonRequirement.from_requirement(
-                    'app==1',
+                    "app==1",
                     source=SourceLocation(Path("requirements.txt")),
                 ),
             ),

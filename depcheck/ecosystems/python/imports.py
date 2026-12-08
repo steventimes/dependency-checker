@@ -529,6 +529,7 @@ class ImportScanner:
             return "test"
         return "runtime"
 
+
 def _sanitize_notebook_source(source: str) -> str:
     """Remove IPython magic and shell lines while preserving logical line numbers."""
     lines = source.splitlines(keepends=True)

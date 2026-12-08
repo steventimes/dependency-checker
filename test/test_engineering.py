@@ -2992,9 +2992,9 @@ def test_stable_module_boundaries_have_actionable_counterexamples():
             "depcheck.security.osv_client",
         ),
         "depcheck.core.engine": (
-            'depcheck.cli.command',
-            'depcheck.agent',
-            'depcheck.reporting.output',
+            "depcheck.cli.command",
+            "depcheck.agent",
+            "depcheck.reporting.output",
         ),
         "depcheck.security.scanning": ("depcheck.core.engine", "depcheck.agent"),
         "depcheck.compatibility.scanning": ("depcheck.core.engine", "depcheck.agent"),
