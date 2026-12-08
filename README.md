@@ -947,9 +947,9 @@ refresh share evidence preparation and analysis.
 Collectors are grouped by ecosystem. Python manifest parsers live with the
 Python collector; shared command and tool configuration readers live in
 `ecosystems/configuration/`. Filesystem access, supplied evidence and report
-projections each have a separate package. Internal module paths can change;
-the top-level `depcheck` API, CLI/MCP entry points and `depcheck.reporting.output` imports
-remain supported.
+projections each have a separate package. The top-level `depcheck` API,
+CLI/MCP entry points, and public report and policy imports from `depcheck.output`
+remain supported. Their implementations live under `depcheck.reporting/`.
 
 | Responsibility | Implementation | Constraint |
 | --- | --- | --- |
@@ -962,7 +962,7 @@ remain supported.
 | Index persistence and queries | [indexing/store.py](depcheck/indexing/store.py), [indexing/queries.py](depcheck/indexing/queries.py) | The store owns the connection and transactions; queries project rows without publishing changes |
 | Index freshness and publication | [indexing/indexer.py](depcheck/indexing/indexer.py), [fingerprints.py](depcheck/indexing/fingerprints.py), [models.py](depcheck/indexing/models.py) | Recheck content, topology and ownership before publication |
 | Update previews | [compatibility/planning.py](depcheck/compatibility/planning.py) | Select the owning component, preview supported files and qualify the handoff |
-| Reports and policy | [output.py](depcheck/reporting/output.py), [reporting/](depcheck/reporting/) | Keep format projections and exemption decisions separate |
+| Reports and policy | [rendering](depcheck/reporting/output.py), [SARIF](depcheck/reporting/sarif.py), [CycloneDX](depcheck/reporting/cyclonedx.py), [policy](depcheck/reporting/policy.py) | `depcheck.output` exposes the report builders, renderers, and policy API |
 | Explicit external evidence | [evidence/](depcheck/evidence/), [input.py](depcheck/evidence/input.py) | Supplied assertions remain separate from source evidence |
 
 The storage module owns SQLite staging, transactions and cleanup. Query helpers

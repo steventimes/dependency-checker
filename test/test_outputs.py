@@ -32,6 +32,44 @@ from depcheck.reporting.output import render_json, render_text
 from depcheck.security.osv_client import OSVClient, OSVScanResult
 
 
+def test_output_module_exports_supported_reporting_api() -> None:
+    from depcheck.output import (
+        PolicyEvaluation as public_policy_evaluation,
+        build_cyclonedx as public_build_cyclonedx,
+        build_sarif as public_build_sarif,
+        evaluate_policy as public_evaluate_policy,
+        escape_terminal as public_escape_terminal,
+        load_policy as public_load_policy,
+        render_json as public_render_json,
+        render_snapshot_comparison as public_render_snapshot_comparison,
+        render_text as public_render_text,
+    )
+
+    from depcheck.reporting.cyclonedx import build_cyclonedx as current_build_cyclonedx
+    from depcheck.reporting.output import (
+        escape_terminal as current_escape_terminal,
+        render_json as current_render_json,
+        render_snapshot_comparison as current_render_snapshot_comparison,
+        render_text as current_render_text,
+    )
+    from depcheck.reporting.policy import (
+        PolicyEvaluation as current_policy_evaluation,
+        evaluate_policy as current_evaluate_policy,
+        load_policy as current_load_policy,
+    )
+    from depcheck.reporting.sarif import build_sarif as current_build_sarif
+
+    assert public_policy_evaluation is current_policy_evaluation
+    assert public_build_cyclonedx is current_build_cyclonedx
+    assert public_build_sarif is current_build_sarif
+    assert public_evaluate_policy is current_evaluate_policy
+    assert public_escape_terminal is current_escape_terminal
+    assert public_load_policy is current_load_policy
+    assert public_render_json is current_render_json
+    assert public_render_snapshot_comparison is current_render_snapshot_comparison
+    assert public_render_text is current_render_text
+
+
 def test_rubygems_advisory_offline_sbom_retains_instances_sources_and_pagination(
     tmp_path,
 ):
