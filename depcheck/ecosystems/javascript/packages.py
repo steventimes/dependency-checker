@@ -9,9 +9,7 @@ from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
-from semver import Version as SemVersion
-
-from depcheck.ecosystems.static import StaticReadError, read_text
+from depcheck.ecosystems.static import StaticReadError, read_text, semver_components
 from depcheck.core.model import Diagnostic, PackageRef, SourceLocation
 
 _PACKAGE = re.compile(r"(?:@[a-z0-9._~-]+/)?[a-z0-9._~-]+")
@@ -34,13 +32,10 @@ def registry_name(name: str) -> str:
 
 def exact_version(version: str) -> bool:
     """Validate canonical registry versions within node-semver's native limits."""
-    if len(version) > 256 or not version.isascii():
+    if len(version) > 256:
         return False
-    try:
-        parsed = SemVersion.parse(version)
-    except ValueError:
-        return False
-    return max(parsed.major, parsed.minor, parsed.patch) <= 2**53 - 1
+    components = semver_components(version)
+    return components is not None and max(components) <= 2**53 - 1
 
 
 def dependency_identity(name: str, specifier: str) -> tuple[str, str]:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,28 @@ DEFAULT_EXCLUDED_DIRECTORIES = frozenset(
     }
 )
 DEFAULT_MAX_BYTES = bounded_io.DEFAULT_MAX_BYTES
+
+
+# Official SemVer grammar. The Python semver parser caps versions at 255
+# characters, below both node-semver's 256 limit and Cargo's accepted
+# lengths, so exact-version checks validate the grammar directly and apply
+# each ecosystem's own numeric bound to the returned components.
+_SEMVER = re.compile(
+    r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+    r"(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
+    r"(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?"
+    r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
+)
+
+
+def semver_components(value: str) -> tuple[int, int, int] | None:
+    """Major/minor/patch of a canonical SemVer string, or None if invalid."""
+    if not value.isascii():
+        return None
+    match = _SEMVER.fullmatch(value)
+    if match is None or any(len(match.group(index)) > 20 for index in (1, 2, 3)):
+        return None
+    return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
 
 
 class StaticReadError(ValueError):

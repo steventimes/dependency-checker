@@ -13,7 +13,7 @@ from packaging.requirements import Requirement
 from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name
 
-ANALYSIS_REVISION = 94
+ANALYSIS_REVISION = 95
 
 
 class CapabilityState(StrEnum):

@@ -12,10 +12,9 @@ from typing import Any
 from urllib.parse import quote
 
 from packaging.version import Version
-from semver import Version as SemVersion
 
 from depcheck.ecosystems.analysis import EvidenceAnalyzer
-from depcheck.ecosystems.static import StaticReadError, read_text
+from depcheck.ecosystems.static import StaticReadError, read_text, semver_components
 from depcheck.filesystem.positions import SourcePositions
 from depcheck.core.model import Diagnostic, PackageRef, SourceLocation
 
@@ -48,13 +47,8 @@ _CRATES_IO = frozenset(
 
 
 def _exact_version(value: str) -> bool:
-    if not value.isascii():
-        return False
-    try:
-        version = SemVersion.parse(value)
-    except ValueError:
-        return False
-    return max(version.major, version.minor, version.patch) <= 2**64 - 1
+    components = semver_components(value)
+    return components is not None and max(components) <= 2**64 - 1
 
 
 @dataclass(frozen=True)
