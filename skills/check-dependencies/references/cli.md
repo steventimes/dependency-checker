@@ -46,9 +46,7 @@ operation error; exit 0 alone does not establish complete coverage.
 
 `backend_info` and `depcheck runtime` return `depcheck.runtime.v1` with backend
 version, analysis revision, index schema and tool contract revision. They read
-no repository and do not refresh a cache. These interfaces are absent from
-older backends; use the available tool list and a compatible CLI fallback
-rather than repeatedly retrying or refreshing through the older process.
+no repository and do not refresh a cache. These interfaces are part of the current backend contract.
 
 For caller-approved public Maven coordinates, use
 `depcheck scan "<root>" --security --no-compatibility --public-maven-coordinate org.slf4j:slf4j-api --format json`.

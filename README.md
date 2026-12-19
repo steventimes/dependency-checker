@@ -34,9 +34,6 @@ changes and still declares package version 0.7.0; it is not the published bundle
 
 | Backend | Package version | Analysis revision | Index schema | MCP tools |
 | --- | --- | --- | --- | --- |
-| Previous 0.5.0 release | 0.5.0 | 57 | v4 | 18 |
-| Previous 0.6.0 release | 0.6.0 | 88 | v8 | 19 |
-| Published 0.7.0 bundle | 0.7.0 | 93 | v8 | 19 |
 | Current main source | 0.7.0 | 94 | v8 | 19 |
 
 `depcheck runtime` or MCP `backend_info` reports the running backend's package
@@ -131,8 +128,7 @@ use the installed CLI.
 
 The Skill entry links to shared workflow and task-specific guidance in
 `skills/check-dependencies/references/`. Keep the whole Skill directory when
-copying or bundling it. The earlier 0.4.0 Skill predates this split and keeps its
-guidance in the entry file. Reference paths are relative to the Skill directory,
+copying or bundling it. Reference paths are relative to the Skill directory,
 even when the audited repository is elsewhere. This follows
 [OpenAI's skill guidance](https://learn.chatgpt.com/docs/build-skills) on loading
 instructions and supporting resources as needed.
@@ -566,9 +562,6 @@ script scope after indexing:
 depcheck query . Catch2 --ecosystem CMake --project cmake:cmake-script:.
 ```
 
-CMake/Cargo/Bzlmod collection, Astro/CSS imports, static command evidence, and
-the coverage fields below were added in 0.5.0. The earlier 0.4.0 ZIP predates them.
-
 Bzlmod inventory uses `ecosystem: Bazel` and `bazel:bzlmod:<root>` project IDs.
 Each physical `MODULE.bazel` defines a separate declaration scope; native root
 selection and availability across modules are not inferred. `bazel_dep` records
@@ -786,20 +779,14 @@ scan can pass its configured policy while reporting skipped security.
 
 ## MCP and agent integration
 
-The 0.5.0 release exports eighteen stdio tools. Version 0.6.0 adds
-`backend_info` for nineteen tools. The earlier 0.4.0 bundle has the
-original seven tools, from `index_repository` through `plan_dependency_updates`.
-Upgrade the backend and Skill together to use the additional tools. Call
-`backend_info` before relying on a newer contract. It reports backend
-version, analysis revision, index schema and tool contract revision without
-reading a repository. `depcheck runtime` provides the same identity. A missing
-tool on an older server requires a compatible fallback or a backend restart;
-it does not justify rebuilding a cache through that stale process. The current
-agent extra requires `mcp>=1.30,<2` and keeps the stdio transport. Context and
-index responses include `backend`; scan responses use `metadata.backend`.
-Identity describes the running code, not cache freshness or evidence completeness.
+`backend_info` reports backend version, analysis revision, index schema and
+tool contract revision without reading a repository. `depcheck runtime` provides
+the same identity. The current agent extra requires `mcp>=1.30,<2` and keeps the
+stdio transport. Context and index responses include `backend`; scan responses
+use `metadata.backend`. Identity describes the running code, not cache freshness
+or evidence completeness.
 
-- `backend_info` (added in 0.6.0)
+- `backend_info`
 - `index_repository`
 - `scan_repository`
 - `repository_context`

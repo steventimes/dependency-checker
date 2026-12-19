@@ -1,9 +1,7 @@
 # Backend workflow
 
-0. Call `backend_info` when available. Check backend version, analysis revision
-   (88 for the current source), index schema v8 and tool contract revision. An
-   older server without this tool needs a compatible CLI fallback or restart;
-   do not let it overwrite a newer cache. `depcheck runtime` checks CLI identity.
+0. Call `backend_info`. Check backend version, analysis revision 94, index
+   schema v8 and tool contract revision. `depcheck runtime` checks CLI identity.
    These return `depcheck.runtime.v1` and need no project root. Identity does not
    establish cache freshness, coverage or source authenticity.
 1. Call `repository_context` with the target `project_root`. If `indexed` is
