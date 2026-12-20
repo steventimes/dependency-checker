@@ -21,7 +21,7 @@ run its package managers.
 
 The latest published release is **0.7.0**, built from commit
 [`baaab107`](https://github.com/steventimes/dependency-checker/tree/baaab10731f7432d96d650ca5cc27b53c5273cf1)
-with analysis revision 93 and index schema v8. Download versioned Agent Skill
+with index schema v8. Download versioned Agent Skill
 bundles and their SHA-256 checksums from
 [GitHub Releases](https://github.com/steventimes/dependency-checker/releases/tag/v0.7.0).
 The backend is distributed in the bundle and as GitHub wheel/source assets.
@@ -32,9 +32,8 @@ Published 0.7.0 assets contain the changes in the
 [changelog](CHANGELOG.md#070--2026-12-02). The main branch has subsequent source
 changes and still declares package version 0.7.0; it is not the published bundle.
 
-| Backend | Package version | Analysis revision | Index schema | MCP tools |
-| --- | --- | --- | --- | --- |
-| Current main source | 0.7.0 | 94 | v8 | 19 |
+The current main source uses package version 0.7.0, analysis revision 94,
+index schema v8 and 19 MCP tools.
 
 `depcheck runtime` or MCP `backend_info` reports the running backend's package
 version, analysis revision, index schema and tool contract revision. It does not
@@ -754,7 +753,8 @@ cache; interruption after replacement can leave a complete new generation even
 without a success response. Queries do not acquire a publication lock.
 Unix uses a directory lock; Windows creates a temporary `.depcheck-publish.lock`
 guard that the OS removes when its handle closes. Do not remove an active guard.
-These checks do not coordinate manual edits or older backends. A killed writer
+These checks do not coordinate manual edits or writers that do not use this
+protocol. A killed writer
 can leave an unpublished temporary snapshot, which readers ignore. Process
 termination tests do not establish power-loss durability or network-filesystem
 locking guarantees. Explicit library cache paths use a separate trusted path.

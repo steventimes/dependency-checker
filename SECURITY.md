@@ -6,7 +6,7 @@ stevenyang0316@gmail.com. Include the affected version or commit, a small
 reproducer using dummy data, the expected boundary and the observed result.
 Keep real credentials and private package names out of public issues.
 
-The supported release line is 0.6.0. Fixes on the default branch remain
+The current release line is supported. Fixes on the default branch remain
 unreleased until a new release is published. A dependency advisory does not by
 itself establish that this backend exposes the affected transport or feature.
 
